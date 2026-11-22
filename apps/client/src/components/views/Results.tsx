@@ -6,6 +6,8 @@ import {
 } from "@/hooks/useGameStore";
 import { formatTime } from "@/lib/utils";
 import { clearRoomSession } from "@/lib/roomSession";
+import { useSocketActions } from "@/hooks/useSocketActions";
+import { markRoomUnbound } from "@/hooks/useRoomSync";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
 import { Button } from "../retroui/Button";
@@ -35,6 +37,7 @@ function Results() {
   const scrambles = useScrambles();
   const nickname = useNickname();
   const { resetRoom } = useGameActions();
+  const { playAgain, leaveRoom } = useSocketActions();
   const navigate = useNavigate();
 
   // Find current user's entry in leaderboard
@@ -44,8 +47,10 @@ function Results() {
   const top5 = leaderboard.slice(0, 5);
 
   const handleLeaveRoom = () => {
+    leaveRoom();
     clearRoomSession();
     resetRoom();
+    markRoomUnbound();
     navigate("/");
   };
 
@@ -122,9 +127,10 @@ function Results() {
           </div>
         )}
 
-        <Button className="self-end" onClick={handleLeaveRoom}>
-          Leave Room
-        </Button>
+        <div className="self-end flex gap-4">
+          <Button onClick={playAgain}>Play Again</Button>
+          <Button onClick={handleLeaveRoom}>Leave Room</Button>
+        </div>
       </div>
     </main>
   );

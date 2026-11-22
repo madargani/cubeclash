@@ -6,15 +6,21 @@ import type {
   SocketData,
 } from "@cubeclash/types";
 import {
+  acknowledgePlayAgain,
   addResult,
   canStartNextRound,
   getRoom,
   getCurrentRound,
   incrementRound,
+  maybeResetToLobby,
   startGame,
 } from "../rooms.js";
 import { generateScramble } from "../types/scramble.js";
-import { broadcastRoomState, deriveHostMemberId } from "../snapshot.js";
+import {
+  broadcastRoomState,
+  deriveHostMemberId,
+  derivePhase,
+} from "../snapshot.js";
 
 type CubeClashSocket = Socket<
   ClientToServerEvents,
@@ -99,5 +105,24 @@ export function registerGameHandlers(
     );
 
     broadcastRoomState(io, room);
+  });
+
+  socket.on("play_again", () => {
+    const { roomId, memberId } = socket.data;
+    if (roomId === undefined || memberId === undefined) return;
+
+    const room = getRoom(roomId);
+    if (!room) return;
+
+    // Play Again only applies while the game is over (design D1)
+    if (derivePhase(room) !== "game_over") return;
+
+    // Idempotent: a duplicate acknowledgment changes nothing and emits nothing
+    if (!acknowledgePlayAgain(roomId, memberId)) return;
+
+    maybeResetToLobby(room);
+    broadcastRoomState(io, room);
+
+    console.log(`Member ${memberId} acknowledged play again in room ${roomId}`);
   });
 }

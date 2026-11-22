@@ -1,12 +1,13 @@
 import MemberList from "@/components/lobby/MemberList";
 import Settings from "@/components/lobby/Settings";
-import { useIsHost } from "@/hooks/useGameStore";
+import { useIsHost, useRoomPhase } from "@/hooks/useGameStore";
 import { useSocketActions } from "@/hooks/useSocketActions";
 import { Text } from "@/components/retroui/Text";
 import { Button } from "../retroui/Button";
 
 function Lobby() {
   const isHost = useIsHost();
+  const phase = useRoomPhase();
   const { startGame } = useSocketActions();
 
   return (
@@ -20,11 +21,16 @@ function Lobby() {
           <MemberList />
           <Settings />
         </div>
-        {isHost && (
-          <Button onClick={startGame} className="self-end">
-            Start
-          </Button>
-        )}
+        <div className="self-end flex flex-row gap-4 items-center">
+          {phase === "game_over" && (
+            <Text className="opacity-70">
+              Waiting for the other players to play again…
+            </Text>
+          )}
+          {isHost && phase === "lobby" && (
+            <Button onClick={startGame}>Start</Button>
+          )}
+        </div>
       </div>
     </main>
   );

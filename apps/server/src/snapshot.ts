@@ -114,10 +114,24 @@ export function snapshotOf(room: Room): RoomSnapshot {
     settings: room.settings,
     scrambles: room.scrambles,
     members,
-    leaderboard: calculateLeaderboard(room),
+    playAgainMemberIds: [...room.playAgainMemberIds],
+    leaderboard: room.finalLeaderboard ?? calculateLeaderboard(room),
   };
 }
 
+function syncFinalLeaderboard(room: Room): void {
+  // Capture the final board on game-over entry, clear it on any phase exit
+  // (design D3)
+  if (derivePhase(room) === "game_over") {
+    if (room.finalLeaderboard === null) {
+      room.finalLeaderboard = calculateLeaderboard(room);
+    }
+  } else {
+    room.finalLeaderboard = null;
+  }
+}
+
 export function broadcastRoomState(io: CubeClashServer, room: Room): void {
+  syncFinalLeaderboard(room);
   io.to(room.id).emit("room_state", snapshotOf(room));
 }

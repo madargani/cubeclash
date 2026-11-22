@@ -55,6 +55,14 @@ export function useSocketActions() {
     socket.emit("update_settings", settings);
   }, []);
 
+  const playAgain = useCallback(() => {
+    socket.emit("play_again");
+  }, []);
+
+  const leaveRoom = useCallback(() => {
+    socket.emit("leave_room");
+  }, []);
+
   return {
     createRoom,
     joinRoom,
@@ -63,5 +71,7 @@ export function useSocketActions() {
     nextRound,
     submitSolve,
     updateSettings,
+    playAgain,
+    leaveRoom,
   };
 }

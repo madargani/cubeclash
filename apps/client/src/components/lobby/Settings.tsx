@@ -4,7 +4,7 @@ import { Label } from "../retroui/Label";
 import { Select } from "../retroui/Select";
 import { Input } from "../retroui/Input";
 import { Badge } from "../retroui/Badge";
-import { useRoomId, useSettings, useIsHost } from "@/hooks/useGameStore";
+import { useRoomId, useSettings, useIsHost, useRoomPhase } from "@/hooks/useGameStore";
 import { useSocketActions } from "@/hooks/useSocketActions";
 import { ROOM_EVENT_OPTIONS, ROUND_OPTIONS } from "@cubeclash/types";
 import type { RoomEvent, RoundOption } from "@cubeclash/types";
@@ -13,7 +13,10 @@ function Settings() {
   const roomId = useRoomId();
   const settings = useSettings();
   const isHost = useIsHost();
+  const phase = useRoomPhase();
   const { updateSettings } = useSocketActions();
+
+  const settingsLocked = !isHost || phase !== "lobby";
 
   return (
     <Card className="flex flex-col gap-4 flex-1 w-full p-8 overflow-y-auto">
@@ -42,7 +45,7 @@ function Settings() {
                   event: value as RoomEvent,
                 })
               }
-              disabled={!isHost}
+              disabled={settingsLocked}
             >
               <Select.Trigger>
                 <Select.Value></Select.Value>
@@ -71,7 +74,7 @@ function Settings() {
                   rounds: Number(value) as RoundOption,
                 })
               }
-              disabled={!isHost}
+              disabled={settingsLocked}
             >
               <Select.Trigger>
                 <Select.Value></Select.Value>
@@ -101,9 +104,9 @@ function Settings() {
                   inspectionTime: Number(e.target.value),
                 })
               }
-              disabled={!isHost}
+              disabled={settingsLocked}
               placeholder="Enter time in seconds"
-              className={`${!isHost && "disabled:opacity-50"}`}
+              className={`${settingsLocked && "disabled:opacity-50"}`}
             />
           </div>
         </li>

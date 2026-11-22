@@ -12,6 +12,8 @@ import {
   deleteRoom,
   getMember,
   getRoom,
+  maybeResetToLobby,
+  removeMember,
   setMemberConnected,
   updateSettings,
 } from "../rooms.js";
@@ -134,6 +136,30 @@ export function registerRoomHandlers(
     console.log(`Settings updated in room ${roomId} by member ${memberId}`);
   });
 
+  socket.on("leave_room", () => {
+    const { roomId, memberId } = socket.data;
+    if (roomId === undefined || memberId === undefined) return;
+
+    const room = getRoom(roomId);
+    if (!room) return;
+
+    // Explicit leave removes the member entirely (design D4): nickname freed,
+    // results dropped from the live board, binding released
+    removeMember(roomId, memberId);
+    socket.leave(roomId);
+    socket.data = {};
+
+    if (countConnected(roomId) === 0) {
+      deleteRoom(roomId);
+      console.log(`Room ${roomId} deleted`);
+    } else {
+      maybeResetToLobby(room);
+      broadcastRoomState(io, room);
+    }
+
+    console.log(`Member ${memberId} left room ${roomId}`);
+  });
+
   socket.on("disconnecting", () => {
     const { roomId, memberId } = socket.data;
     if (roomId !== undefined && memberId !== undefined) {
@@ -147,6 +173,8 @@ export function registerRoomHandlers(
           deleteRoom(roomId);
           console.log(`Room ${roomId} deleted`);
         } else {
+          // A disconnect can remove the last un-acknowledged blocker (D2)
+          maybeResetToLobby(room);
           broadcastRoomState(io, room);
         }
 

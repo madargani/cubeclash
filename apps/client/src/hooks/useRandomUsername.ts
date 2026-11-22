@@ -4,7 +4,6 @@ export function useRandomUsername() {
   const [placeholder, setPlaceholder] = useState("Enter a nickname");
 
   useEffect(() => {
-    console.log("HERE");
     fetch("/usernames.txt")
       .then((res) => res.text())
       .then((text) => {

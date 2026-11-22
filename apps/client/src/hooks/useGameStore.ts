@@ -71,6 +71,10 @@ export function useMembers() {
   return useGameStore((state) => state.room?.members ?? []);
 }
 
+export function usePlayAgainMemberIds() {
+  return useGameStore((state) => state.room?.playAgainMemberIds ?? []);
+}
+
 export function useIsHost() {
   return useGameStore(
     (state) =>

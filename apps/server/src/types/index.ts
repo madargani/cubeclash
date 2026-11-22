@@ -1,4 +1,4 @@
-import type { RoomSettings } from "@cubeclash/types";
+import type { LeaderboardEntry, RoomSettings } from "@cubeclash/types";
 export type { RoomSettings };
 
 export interface Member {
@@ -15,4 +15,6 @@ export interface Room {
   results: Map<string, number[]>;
   scrambles: string[];
   settings: RoomSettings;
+  playAgainMemberIds: Set<string>;
+  finalLeaderboard: LeaderboardEntry[] | null;
 }

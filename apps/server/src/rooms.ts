@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Member, Room, RoomSettings } from "./types/index.ts";
 import { DEFAULT_ROOM_SETTINGS } from "@cubeclash/types";
+import { derivePhase } from "./snapshot.js";
 
 const rooms = new Map<string, Room>();
 
@@ -35,6 +36,8 @@ export function createRoom(hostNickname: string): Room {
     results: new Map(),
     scrambles: [],
     settings: { ...DEFAULT_ROOM_SETTINGS } as RoomSettings,
+    playAgainMemberIds: new Set(),
+    finalLeaderboard: null,
   };
 
   rooms.set(id, room);
@@ -107,6 +110,7 @@ export function startGame(roomId: string): void {
   for (const member of room.members) room.results.set(member.id, []);
   room.round = 0;
   room.scrambles = [];
+  room.playAgainMemberIds.clear();
 }
 
 export function addResult(
@@ -174,5 +178,52 @@ export function updateSettings(roomId: string, settings: RoomSettings): boolean 
   if (settings.inspectionTime < 0) return false;
 
   room.settings = settings;
+  return true;
+}
+
+export function acknowledgePlayAgain(
+  roomId: string,
+  memberId: string,
+): boolean {
+  const room = rooms.get(roomId);
+  if (!room) return false;
+
+  if (room.playAgainMemberIds.has(memberId)) return false;
+
+  room.playAgainMemberIds.add(memberId);
+  return true;
+}
+
+export function removeMember(roomId: string, memberId: string): boolean {
+  const room = rooms.get(roomId);
+  if (!room) return false;
+
+  const index = room.members.findIndex((member) => member.id === memberId);
+  if (index === -1) return false;
+
+  room.members.splice(index, 1);
+  room.results.delete(memberId);
+  return true;
+}
+
+export function resetToLobby(room: Room): void {
+  room.round = -1;
+  room.scrambles = [];
+  room.results.clear();
+  room.playAgainMemberIds.clear();
+}
+
+export function maybeResetToLobby(room: Room): boolean {
+  // Only a game-over room can reset, and only once every connected member
+  // has acknowledged Play Again (design D2)
+  if (derivePhase(room) !== "game_over") return false;
+
+  const allAcknowledged = room.members
+    .filter((member) => member.connected)
+    .every((member) => room.playAgainMemberIds.has(member.id));
+
+  if (!allAcknowledged) return false;
+
+  resetToLobby(room);
   return true;
 }

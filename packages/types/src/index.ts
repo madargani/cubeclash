@@ -29,6 +29,7 @@ export interface RoomSnapshot {
   settings: RoomSettings;
   scrambles: string[];
   members: RoomMemberView[];
+  playAgainMemberIds: string[];
   leaderboard: LeaderboardEntry[];
 }
 
@@ -53,6 +54,8 @@ export interface ClientToServerEvents {
   next_round: () => void;
   submit_solve: (time: number) => void;
   update_settings: (settings: RoomSettings) => void;
+  play_again: () => void;
+  leave_room: () => void;
   rejoin_room: (
     roomId: string,
     memberId: string,
