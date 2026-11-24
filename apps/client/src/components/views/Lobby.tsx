@@ -1,14 +1,13 @@
 import MemberList from "@/components/lobby/MemberList";
 import Settings from "@/components/lobby/Settings";
 import { useIsHost, useRoomPhase } from "@/hooks/global/useGameStore";
-import { useSocketActions } from "@/hooks/room/useSocketActions";
+import { startGame } from "@/socket/actions";
 import { Text } from "@/components/retroui/Text";
 import { Button } from "../retroui/Button";
 
 function Lobby() {
   const isHost = useIsHost();
   const phase = useRoomPhase();
-  const { startGame } = useSocketActions();
 
   return (
     <main className="h-screen flex justify-center">

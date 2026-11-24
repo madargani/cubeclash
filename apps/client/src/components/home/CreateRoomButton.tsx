@@ -6,7 +6,7 @@ import { useHomeActions } from "@/hooks/home/useHomeActions";
 import { useRandomUsername } from "@/hooks/home/useRandomUsername";
 import { Label } from "../retroui/Label";
 import {
-  useGameActions,
+  useGameStoreActions,
   useNickname,
   useHomeError,
 } from "@/hooks/global/useGameStore";
@@ -14,7 +14,7 @@ import {
 function CreateRoomButton() {
   const nickname = useNickname();
   const homeError = useHomeError();
-  const { setNickname } = useGameActions();
+  const { setNickname } = useGameStoreActions();
   const { handleCreateRoom } = useHomeActions();
   const randomPlaceholder = useRandomUsername();
 

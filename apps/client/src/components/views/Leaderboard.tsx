@@ -1,6 +1,6 @@
 import { useLeaderboard, useCurrentRound, useIsHost, useSettings } from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
-import { useSocketActions } from "@/hooks/room/useSocketActions";
+import { nextRound } from "@/socket/actions";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
 import { Button } from "../retroui/Button";
@@ -10,7 +10,6 @@ function Leaderboard() {
   const isHost = useIsHost();
   const currentRound = useCurrentRound();
   const settings = useSettings();
-  const { nextRound } = useSocketActions();
 
   const buttonText =
     currentRound === settings.rounds - 2 ? "Final Round" : "Next Round";

@@ -10,11 +10,13 @@ interface GameState {
   nickname: string;
   homeError: string | null;
   memberId: string;
+  roomBound: boolean;
   actions: {
     setRoom: (room: RoomSnapshot) => void;
     setNickname: (nickname: string) => void;
     setHomeError: (error: string | null) => void;
     setMemberId: (memberId: string) => void;
+    setRoomBound: (bound: boolean) => void;
     resetRoom: () => void;
   };
 }
@@ -24,11 +26,13 @@ export const useGameStore = create<GameState>()((set) => ({
   nickname: "",
   homeError: null,
   memberId: "",
+  roomBound: false,
   actions: {
     setRoom: (room) => set({ room }),
     setNickname: (nickname) => set({ nickname }),
     setHomeError: (homeError) => set({ homeError }),
     setMemberId: (memberId) => set({ memberId }),
+    setRoomBound: (roomBound) => set({ roomBound }),
     resetRoom: () => set({ room: null }),
   },
 }));
@@ -99,6 +103,6 @@ export function useMemberId() {
   return useGameStore((state) => state.memberId);
 }
 
-export function useGameActions() {
+export function useGameStoreActions() {
   return useGameStore((state) => state.actions);
 }

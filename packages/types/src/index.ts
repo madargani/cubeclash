@@ -1,7 +1,17 @@
-// Generic response wrapper for socket callbacks
-export type SocketCallbackResponse<T> =
-  | { status: "success"; data: T }
-  | { status: "error"; message: string };
+// Uniform ack contract for the ack-based room requests (create_room,
+// join_room, rejoin_room): success carries only memberId, failure carries a
+// stable machine-readable code plus a human-readable message.
+export type AckErrorCode =
+  | "room_not_found"
+  | "member_not_found"
+  | "nickname_taken"
+  | "already_in_room"
+  | "already_connected"
+  | "timeout";
+
+export type RoomAck =
+  | { memberId: string }
+  | { error: string; code: AckErrorCode };
 
 // Leaderboard Types
 export interface LeaderboardEntry {
@@ -41,14 +51,12 @@ export interface ServerToClientEvents {
 export interface ClientToServerEvents {
   create_room: (
     nickname: string,
-    callback: (
-      response: SocketCallbackResponse<{ roomId: string; memberId: string }>,
-    ) => void,
+    callback: (ack: RoomAck) => void,
   ) => void;
   join_room: (
     nickname: string,
     roomId: string,
-    callback: (response: SocketCallbackResponse<{ memberId: string }>) => void,
+    callback: (ack: RoomAck) => void,
   ) => void;
   start_game: () => void;
   next_round: () => void;
@@ -59,7 +67,7 @@ export interface ClientToServerEvents {
   rejoin_room: (
     roomId: string,
     memberId: string,
-    callback: (response: SocketCallbackResponse<null>) => void,
+    callback: (ack: RoomAck) => void,
   ) => void;
 }
 

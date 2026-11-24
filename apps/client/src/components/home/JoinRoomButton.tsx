@@ -6,13 +6,13 @@ import { Text } from "../retroui/Text";
 import { useHomeActions } from "@/hooks/home/useHomeActions";
 import { useRandomUsername } from "@/hooks/home/useRandomUsername";
 import { Label } from "../retroui/Label";
-import { useGameActions, useNickname, useHomeError } from "@/hooks/global/useGameStore";
+import { useGameStoreActions, useNickname, useHomeError } from "@/hooks/global/useGameStore";
 
 function JoinRoomButton() {
   const nickname = useNickname();
   const [roomId, setRoomId] = useState("");
   const homeError = useHomeError();
-  const { setNickname } = useGameActions();
+  const { setNickname } = useGameStoreActions();
   const { handleJoinRoom } = useHomeActions();
   const randomPlaceholder = useRandomUsername();
 

@@ -1,10 +1,10 @@
 import Home from "@/pages/Home";
 import RoomContainer from "@/pages/RoomContainer";
-import { useRoomSync } from "@/hooks/room/useRoomSync";
+import { useSocketBridge } from "@/socket/useSocketBridge";
 import { BrowserRouter, Route, Routes } from "react-router";
 
 function AppShell() {
-  useRoomSync();
+  useSocketBridge();
 
   return (
     <Routes>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { useCurrentScramble } from "@/hooks/global/useGameStore";
 import useStackmat from "@/hooks/room/useStackmat";
-import { useSocketActions } from "@/hooks/room/useSocketActions";
+import { submitSolve } from "@/socket/actions";
 import { Text } from "../retroui/Text";
 import { useSettings } from "@/hooks/global/useGameStore";
 
@@ -10,7 +10,6 @@ function Timer() {
   const { inspectionTime } = useSettings();
   const { state, display, finalTime, handleHandsDown, handleHandsUp } =
     useStackmat(inspectionTime);
-  const { submitSolve } = useSocketActions();
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -54,7 +53,7 @@ function Timer() {
     if (state == "STOPPED") {
       submitSolve(finalTime);
     }
-  }, [state, finalTime, submitSolve]);
+  }, [state, finalTime]);
 
   useEffect(() => {
     window.addEventListener("keydown", onKeyDown);

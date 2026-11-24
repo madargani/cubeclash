@@ -5,7 +5,7 @@ import { Select } from "../retroui/Select";
 import { Input } from "../retroui/Input";
 import { Badge } from "../retroui/Badge";
 import { useRoomId, useSettings, useIsHost, useRoomPhase } from "@/hooks/global/useGameStore";
-import { useSocketActions } from "@/hooks/room/useSocketActions";
+import { updateSettings } from "@/socket/actions";
 import { ROOM_EVENT_OPTIONS, ROUND_OPTIONS } from "@cubeclash/types";
 import type { RoomEvent, RoundOption } from "@cubeclash/types";
 
@@ -14,7 +14,6 @@ function Settings() {
   const settings = useSettings();
   const isHost = useIsHost();
   const phase = useRoomPhase();
-  const { updateSettings } = useSocketActions();
 
   const settingsLocked = !isHost || phase !== "lobby";
 

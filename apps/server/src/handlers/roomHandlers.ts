@@ -7,6 +7,7 @@ import type {
 } from "@cubeclash/types";
 import {
   addMember,
+  addResult,
   countConnected,
   createRoom,
   deleteRoom,
@@ -43,7 +44,7 @@ export function registerRoomHandlers(
 
     socket.join(room.id);
     socket.data = { roomId: room.id, memberId };
-    callback({ status: "success", data: { roomId: room.id, memberId } });
+    callback({ memberId });
 
     broadcastRoomState(io, room);
 
@@ -53,25 +54,25 @@ export function registerRoomHandlers(
   socket.on("join_room", (nickname, roomId, callback) => {
     // A socket binds to at most one room (design D4)
     if (socket.data.roomId !== undefined) {
-      callback({ status: "error", message: "Already in a room" });
+      callback({ error: "Already in a room", code: "already_in_room" });
       return;
     }
 
     const room = getRoom(roomId);
     if (!room) {
-      callback({ status: "error", message: "Room not found" });
+      callback({ error: "Room not found", code: "room_not_found" });
       return;
     }
 
     // nickname is already used - checked against all members, connected or not
     if (room.members.some((member) => member.nickname === nickname)) {
-      callback({ status: "error", message: "Username already taken" });
+      callback({ error: "Username already taken", code: "nickname_taken" });
       return;
     }
 
     const member = addMember(roomId, nickname);
     if (!member) {
-      callback({ status: "error", message: "Room not found" });
+      callback({ error: "Room not found", code: "room_not_found" });
       return;
     }
 
@@ -83,7 +84,7 @@ export function registerRoomHandlers(
 
     socket.join(roomId);
     socket.data = { roomId, memberId: member.id };
-    callback({ status: "success", data: { memberId: member.id } });
+    callback({ memberId: member.id });
 
     broadcastRoomState(io, room);
 
@@ -93,25 +94,25 @@ export function registerRoomHandlers(
   socket.on("rejoin_room", (roomId, memberId, callback) => {
     const room = getRoom(roomId);
     if (!room) {
-      callback({ status: "error", message: "Room not found" });
+      callback({ error: "Room not found", code: "room_not_found" });
       return;
     }
 
     const member = getMember(roomId, memberId);
     if (!member) {
-      callback({ status: "error", message: "Member not found" });
+      callback({ error: "Member not found", code: "member_not_found" });
       return;
     }
 
     if (member.connected) {
-      callback({ status: "error", message: "Already connected" });
+      callback({ error: "Already connected", code: "already_connected" });
       return;
     }
 
     socket.join(roomId);
     socket.data = { roomId, memberId };
     setMemberConnected(roomId, memberId, true);
-    callback({ status: "success", data: null });
+    callback({ memberId });
 
     broadcastRoomState(io, room);
 
@@ -167,6 +168,7 @@ export function registerRoomHandlers(
 
       if (room) {
         // Mark the member disconnected rather than removing them (design D6)
+        addResult(roomId, memberId, -1);
         setMemberConnected(roomId, memberId, false);
 
         if (countConnected(roomId) === 0) {

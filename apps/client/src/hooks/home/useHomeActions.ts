@@ -1,15 +1,28 @@
 import { useCallback } from "react";
-import { useNavigate } from "react-router";
-import { useGameActions, useNickname } from "../global/useGameStore";
-import { useSocketActions } from "../room/useSocketActions";
-import { saveRoomSession } from "@/lib/roomSession";
-import { markRoomBound } from "@/lib/roomBinding";
+import { useGameStoreActions, useNickname } from "../global/useGameStore";
+import { createRoom, joinRoom } from "@/socket/actions";
 
 export function useHomeActions() {
   const nickname = useNickname();
-  const { setNickname, setMemberId, setHomeError } = useGameActions();
-  const { createRoom, joinRoom } = useSocketActions();
-  const navigate = useNavigate();
+  const { setNickname, setMemberId, setHomeError, setRoomBound } =
+    useGameStoreActions();
+
+  const handleAckError = useCallback(
+    (ack: { error: string; code: string }) => {
+      setHomeError(ack.error);
+
+      if (ack.code === "timeout" || ack.code === "already_connected") {
+        // The request went unacknowledged or another tab owns this member:
+        // keep any stored credentials so a later reload can still rejoin
+        // (design D4/D5).
+        return;
+      }
+
+      // Definitive rejection; nothing was persisted, so there is nothing
+      // to preserve.
+    },
+    [setHomeError],
+  );
 
   const handleCreateRoom = useCallback(
     (fallbackUsername?: string) => {
@@ -19,20 +32,27 @@ export function useHomeActions() {
       setNickname(finalNickname);
       setHomeError(null);
 
-      createRoom(finalNickname, (response) => {
-        if (response.status === "error") {
-          setHomeError(response.message);
+      createRoom(finalNickname, (ack) => {
+        if ("error" in ack) {
+          handleAckError(ack);
           return;
         }
 
-        const { roomId, memberId } = response.data;
-        setMemberId(memberId);
-        markRoomBound();
-        saveRoomSession({ roomId, memberId, nickname: finalNickname });
-        navigate("/room");
+        // Identity and binding only: the snapshot handler in the bridge
+        // persists the session and navigates (design D3).
+        setMemberId(ack.memberId);
+        setNickname(finalNickname);
+        setRoomBound(true);
       });
     },
-    [nickname, navigate, setNickname, setMemberId, setHomeError, createRoom],
+    [
+      nickname,
+      handleAckError,
+      setNickname,
+      setMemberId,
+      setHomeError,
+      setRoomBound,
+    ],
   );
 
   const handleJoinRoom = useCallback(
@@ -43,20 +63,25 @@ export function useHomeActions() {
       setNickname(finalNickname);
       setHomeError(null);
 
-      joinRoom(finalNickname, roomId, (response) => {
-        if (response.status === "error") {
-          setHomeError(response.message);
+      joinRoom(finalNickname, roomId, (ack) => {
+        if ("error" in ack) {
+          handleAckError(ack);
           return;
         }
 
-        const { memberId } = response.data;
-        setMemberId(memberId);
-        markRoomBound();
-        saveRoomSession({ roomId, memberId, nickname: finalNickname });
-        navigate("/room");
+        setMemberId(ack.memberId);
+        setNickname(finalNickname);
+        setRoomBound(true);
       });
     },
-    [nickname, navigate, setNickname, setMemberId, setHomeError, joinRoom],
+    [
+      nickname,
+      handleAckError,
+      setNickname,
+      setMemberId,
+      setHomeError,
+      setRoomBound,
+    ],
   );
 
   return { handleCreateRoom, handleJoinRoom };

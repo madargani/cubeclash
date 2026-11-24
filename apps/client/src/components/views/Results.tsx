@@ -2,12 +2,11 @@ import {
   useLeaderboard,
   useScrambles,
   useNickname,
-  useGameActions,
+  useGameStoreActions,
 } from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
 import { clearRoomSession } from "@/lib/roomSession";
-import { useSocketActions } from "@/hooks/room/useSocketActions";
-import { markRoomUnbound } from "@/lib/roomBinding";
+import { leaveRoom, playAgain } from "@/socket/actions";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
 import { Button } from "../retroui/Button";
@@ -36,8 +35,7 @@ function Results() {
   const leaderboard = useLeaderboard();
   const scrambles = useScrambles();
   const nickname = useNickname();
-  const { resetRoom } = useGameActions();
-  const { playAgain, leaveRoom } = useSocketActions();
+  const { resetRoom, setRoomBound } = useGameStoreActions();
   const navigate = useNavigate();
 
   // Find current user's entry in leaderboard
@@ -50,7 +48,7 @@ function Results() {
     leaveRoom();
     clearRoomSession();
     resetRoom();
-    markRoomUnbound();
+    setRoomBound(false);
     navigate("/");
   };
 
