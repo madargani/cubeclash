@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
-import { useGameActions, useNickname } from "./useGameStore";
-import { useSocketActions } from "./useSocketActions";
+import { useGameActions, useNickname } from "../global/useGameStore";
+import { useSocketActions } from "../room/useSocketActions";
 import { saveRoomSession } from "@/lib/roomSession";
-import { markRoomBound } from "./useRoomSync";
+import { markRoomBound } from "@/lib/roomBinding";
 
 export function useHomeActions() {
   const nickname = useNickname();

@@ -1,6 +1,6 @@
 import Home from "@/pages/Home";
 import RoomContainer from "@/pages/RoomContainer";
-import { useRoomSync } from "@/hooks/useRoomSync";
+import { useRoomSync } from "@/hooks/room/useRoomSync";
 import { BrowserRouter, Route, Routes } from "react-router";
 
 function AppShell() {

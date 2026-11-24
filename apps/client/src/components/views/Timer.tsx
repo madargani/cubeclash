@@ -1,9 +1,9 @@
 import { useCallback, useEffect } from "react";
-import { useCurrentScramble } from "@/hooks/useGameStore";
-import useStackmat from "@/hooks/useStackmat";
-import { useSocketActions } from "@/hooks/useSocketActions";
+import { useCurrentScramble } from "@/hooks/global/useGameStore";
+import useStackmat from "@/hooks/room/useStackmat";
+import { useSocketActions } from "@/hooks/room/useSocketActions";
 import { Text } from "../retroui/Text";
-import { useSettings } from "@/hooks/useGameStore";
+import { useSettings } from "@/hooks/global/useGameStore";
 
 function Timer() {
   const scramble = useCurrentScramble();

@@ -1,4 +1,4 @@
-import { useMembers } from "@/hooks/useGameStore";
+import { useMembers } from "@/hooks/global/useGameStore";
 import { Text } from "@/components/retroui/Text";
 import { Card } from "@/components/retroui/Card";
 

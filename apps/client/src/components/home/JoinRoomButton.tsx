@@ -3,10 +3,10 @@ import { Button } from "../retroui/Button";
 import { Dialog } from "../retroui/Dialog";
 import { Input } from "../retroui/Input";
 import { Text } from "../retroui/Text";
-import { useHomeActions } from "@/hooks/useHomeActions";
-import { useRandomUsername } from "@/hooks/useRandomUsername";
+import { useHomeActions } from "@/hooks/home/useHomeActions";
+import { useRandomUsername } from "@/hooks/home/useRandomUsername";
 import { Label } from "../retroui/Label";
-import { useGameActions, useNickname, useHomeError } from "@/hooks/useGameStore";
+import { useGameActions, useNickname, useHomeError } from "@/hooks/global/useGameStore";
 
 function JoinRoomButton() {
   const nickname = useNickname();

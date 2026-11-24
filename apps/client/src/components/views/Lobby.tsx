@@ -1,7 +1,7 @@
 import MemberList from "@/components/lobby/MemberList";
 import Settings from "@/components/lobby/Settings";
-import { useIsHost, useRoomPhase } from "@/hooks/useGameStore";
-import { useSocketActions } from "@/hooks/useSocketActions";
+import { useIsHost, useRoomPhase } from "@/hooks/global/useGameStore";
+import { useSocketActions } from "@/hooks/room/useSocketActions";
 import { Text } from "@/components/retroui/Text";
 import { Button } from "../retroui/Button";
 

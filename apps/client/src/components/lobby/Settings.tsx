@@ -4,8 +4,8 @@ import { Label } from "../retroui/Label";
 import { Select } from "../retroui/Select";
 import { Input } from "../retroui/Input";
 import { Badge } from "../retroui/Badge";
-import { useRoomId, useSettings, useIsHost, useRoomPhase } from "@/hooks/useGameStore";
-import { useSocketActions } from "@/hooks/useSocketActions";
+import { useRoomId, useSettings, useIsHost, useRoomPhase } from "@/hooks/global/useGameStore";
+import { useSocketActions } from "@/hooks/room/useSocketActions";
 import { ROOM_EVENT_OPTIONS, ROUND_OPTIONS } from "@cubeclash/types";
 import type { RoomEvent, RoundOption } from "@cubeclash/types";
 

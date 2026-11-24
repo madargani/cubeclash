@@ -1,6 +1,6 @@
-import { useLeaderboard, useCurrentRound, useIsHost, useSettings } from "@/hooks/useGameStore";
+import { useLeaderboard, useCurrentRound, useIsHost, useSettings } from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
-import { useSocketActions } from "@/hooks/useSocketActions";
+import { useSocketActions } from "@/hooks/room/useSocketActions";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
 import { Button } from "../retroui/Button";

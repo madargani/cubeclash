@@ -3,11 +3,11 @@ import {
   useScrambles,
   useNickname,
   useGameActions,
-} from "@/hooks/useGameStore";
+} from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
 import { clearRoomSession } from "@/lib/roomSession";
-import { useSocketActions } from "@/hooks/useSocketActions";
-import { markRoomUnbound } from "@/hooks/useRoomSync";
+import { useSocketActions } from "@/hooks/room/useSocketActions";
+import { markRoomUnbound } from "@/lib/roomBinding";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
 import { Button } from "../retroui/Button";

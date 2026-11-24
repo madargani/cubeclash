@@ -7,7 +7,7 @@ import {
   useMemberId,
   usePlayAgainMemberIds,
   useRoomSnapshot,
-} from "@/hooks/useGameStore";
+} from "@/hooks/global/useGameStore";
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
 

@@ -2,21 +2,14 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import type { ServerToClientEvents } from "@cubeclash/types";
 import { socket } from "@/socket";
+import {
+  markRoomBound,
+  markRoomUnbound,
+  roomBound,
+} from "@/lib/roomBinding";
 import { clearRoomSession, loadRoomSession } from "@/lib/roomSession";
-import { useGameActions } from "./useGameStore";
+import { useGameActions } from "../global/useGameStore";
 import { useSocketActions } from "./useSocketActions";
-
-// Tracks whether this client currently holds a live room binding. Set after a
-// successful create/join/rejoin ack, cleared on socket disconnect (design D4).
-let roomBound = false;
-
-export function markRoomBound() {
-  roomBound = true;
-}
-
-export function markRoomUnbound() {
-  roomBound = false;
-}
 
 export function useRoomSync() {
   const { setRoom, setMemberId, setNickname, setHomeError } = useGameActions();
