@@ -8,6 +8,7 @@ import type {
 import {
   acknowledgePlayAgain,
   addResult,
+  addScramble,
   canStartNextRound,
   getRoom,
   getCurrentRound,
@@ -55,7 +56,7 @@ export function registerGameHandlers(
 
     startGame(room.id);
     const scramble = await generateScramble(room.settings.event);
-    room.scrambles.push(scramble);
+    addScramble(room.id, scramble);
 
     broadcastRoomState(io, room);
 
@@ -84,7 +85,7 @@ export function registerGameHandlers(
 
     const currentRound = getCurrentRound(roomId);
     const scramble = await generateScramble(room.settings.event);
-    room.scrambles.push(scramble);
+    addScramble(room.id, scramble);
 
     broadcastRoomState(io, room);
 
