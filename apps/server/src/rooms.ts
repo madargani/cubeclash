@@ -208,6 +208,17 @@ export function resetToLobby(room: Room): void {
   room.playAgainMemberIds.clear();
 }
 
+export function backToLobby(room: Room): boolean {
+  // A host-initiated soft reset of an Endless match, valid only in the
+  // between-round phase — never mid-solve, never in a fixed-round match
+  // (design D2, Endless exception)
+  if (room.settings.rounds !== "endless") return false;
+  if (derivePhase(room) !== "round_done") return false;
+
+  resetToLobby(room);
+  return true;
+}
+
 export function maybeResetToLobby(room: Room): boolean {
   // Only a game-over room can reset, and only once every member
   // has acknowledged Play Again (design D2)

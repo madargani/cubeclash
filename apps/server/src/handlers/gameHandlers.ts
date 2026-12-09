@@ -8,6 +8,7 @@ import type {
 import {
   acknowledgePlayAgain,
   addResult,
+  backToLobby,
   canStartNextRound,
   getRoom,
   getCurrentRound,
@@ -124,5 +125,37 @@ export function registerGameHandlers(
     broadcastRoomState(io, room);
 
     console.log(`Member ${memberId} acknowledged play again in room ${roomId}`);
+  });
+
+  socket.on("back_to_lobby", (callback) => {
+    const { roomId, memberId } = socket.data;
+    if (roomId === undefined || memberId === undefined) return;
+
+    const room = getRoom(roomId);
+    if (!room) {
+      callback({ error: "Room not found", code: "room_not_found" });
+      return;
+    }
+
+    // Only the effective host can reset the room
+    if (deriveHostMemberId(room) !== memberId) {
+      callback({ error: "Only the host can do this", code: "not_host" });
+      return;
+    }
+
+    // A soft reset only applies between rounds of an Endless match;
+    // the game-over flow (play again) is untouched
+    if (!backToLobby(room)) {
+      callback({
+        error: "Back to lobby is only available between rounds of an Endless match",
+        code: "wrong_phase",
+      });
+      return;
+    }
+
+    broadcastRoomState(io, room);
+    callback({ memberId });
+
+    console.log(`Room ${roomId} returned to lobby by host ${memberId}`);
   });
 }

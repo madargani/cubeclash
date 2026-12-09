@@ -75,6 +75,21 @@ export function playAgain() {
   socket.emit("play_again");
 }
 
+/**
+ * Host-only soft reset of an Endless match, available between rounds.
+ *
+ * The server acknowledges invalid invocations (not host, wrong phase)
+ * with the standard ack error contract; a valid reset arrives to every
+ * client through the usual room_state broadcast, so the callback is
+ * optional and defaults to ignoring the ack.
+ */
+export function backToLobby(callback: (ack: RoomAck) => void = () => {}) {
+  emitWithAck(
+    (ack) => socket.timeout(ACK_TIMEOUT).emit("back_to_lobby", ack),
+    callback,
+  );
+}
+
 export function leaveRoom() {
   socket.emit("leave_room");
 }
