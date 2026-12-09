@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { RoomSettings } from "./types/index.ts";
 import {
+  acknowledgePlayAgain,
   addMember,
   addResult,
   addScramble,
+  backToLobby,
   canStartNextRound,
   createRoom,
   getRoom,
   incrementRound,
+  maybeResetToLobby,
   startGame,
   updateSettings,
 } from "./rooms.js";
@@ -99,6 +102,142 @@ describe("settings validation", () => {
     const room = createRoom("Host");
     startGame(room.id);
     expect(updateSettings(room.id, ENDLESS_SETTINGS)).toBe(false);
+  });
+});
+
+describe("back to lobby (Endless host reset)", () => {
+  function createEndlessRoomBetweenRounds() {
+    const room = createRoom("Host");
+    const player = addMember(room.id, "Player")!;
+    expect(updateSettings(room.id, ENDLESS_SETTINGS)).toBe(true);
+    startGame(room.id);
+
+    // Two rounds in: times on the board, scrambles recorded, and a
+    // stray play-again ack — everything a reset must wipe
+    addResult(room.id, room.hostMemberId, 11);
+    addResult(room.id, player.id, 21);
+    incrementRound(room.id);
+    addResult(room.id, room.hostMemberId, 10);
+    addResult(room.id, player.id, 20);
+    room.scrambles = ["s1", "s2"];
+    expect(acknowledgePlayAgain(room.id, room.hostMemberId)).toBe(true);
+
+    return { room, player };
+  }
+
+  it("refuses mid-solve and leaves the room untouched", () => {
+    const room = createEndlessRoom();
+    expect(derivePhase(room)).toBe("solving");
+    room.scrambles = ["s1"];
+
+    expect(backToLobby(room)).toBe(false);
+
+    expect(room.round).toBe(0);
+    expect(room.scrambles).toEqual(["s1"]);
+    expect(snapshotOf(room).phase).toBe("solving");
+  });
+
+  it("refuses while already in the lobby", () => {
+    const room = createRoom("Host");
+    expect(derivePhase(room)).toBe("lobby");
+
+    expect(backToLobby(room)).toBe(false);
+
+    expect(room.round).toBe(-1);
+    expect(snapshotOf(room).phase).toBe("lobby");
+  });
+
+  it("refuses between rounds of a 5-round match", () => {
+    const room = createRoom("Host");
+    startGame(room.id);
+    addResult(room.id, room.hostMemberId, 10);
+    expect(derivePhase(room)).toBe("round_done");
+
+    expect(backToLobby(room)).toBe(false);
+
+    expect(room.round).toBe(0);
+    expect(snapshotOf(room).phase).toBe("round_done");
+  });
+
+  it("refuses at a 5-round game over — play again remains the only reset", () => {
+    const room = createRoom("Host");
+    startGame(room.id);
+    for (let round = 0; round < 5; round++) {
+      addResult(room.id, room.hostMemberId, 10);
+      if (round < 4) incrementRound(room.id);
+    }
+    expect(derivePhase(room)).toBe("game_over");
+
+    expect(backToLobby(room)).toBe(false);
+
+    expect(room.round).toBe(4);
+    expect(snapshotOf(room).phase).toBe("game_over");
+  });
+
+  it("leaves the 5-round play-again flow as the only reset path", () => {
+    const room = createRoom("Alice");
+    const bob = addMember(room.id, "Bob")!;
+    startGame(room.id);
+    for (let round = 0; round < 5; round++) {
+      addResult(room.id, room.hostMemberId, 10);
+      addResult(room.id, bob.id, 12);
+      if (round < 4) incrementRound(room.id);
+    }
+    expect(derivePhase(room)).toBe("game_over");
+
+    // Back to Lobby never applies here; only play-again acks reset
+    expect(backToLobby(room)).toBe(false);
+
+    expect(maybeResetToLobby(room)).toBe(false);
+    acknowledgePlayAgain(room.id, room.hostMemberId);
+    expect(maybeResetToLobby(room)).toBe(false);
+    acknowledgePlayAgain(room.id, bob.id);
+    expect(maybeResetToLobby(room)).toBe(true);
+    expect(snapshotOf(room).phase).toBe("lobby");
+  });
+
+  it("resets an Endless between-round room to a clean lobby", () => {
+    const { room } = createEndlessRoomBetweenRounds();
+    expect(derivePhase(room)).toBe("round_done");
+
+    expect(backToLobby(room)).toBe(true);
+
+    expect(room.round).toBe(-1);
+    expect(room.results.size).toBe(0);
+    expect(room.scrambles).toEqual([]);
+    expect(room.playAgainMemberIds.size).toBe(0);
+    // A room reset, not a match end: no final leaderboard captured
+    expect(room.finalLeaderboard).toBeNull();
+
+    const snapshot = snapshotOf(room);
+    expect(snapshot.phase).toBe("lobby");
+    expect(snapshot.round).toBe(-1);
+    expect(snapshot.scrambles).toEqual([]);
+    expect(snapshot.playAgainMemberIds).toEqual([]);
+    expect(snapshot.leaderboard).toEqual([
+      {
+        rank: 1,
+        name: "Host",
+        rounds: [],
+        average: null,
+        best: null,
+        ao5: null,
+        ao12: null,
+        ao100: null,
+      },
+      {
+        rank: 2,
+        name: "Player",
+        rounds: [],
+        average: null,
+        best: null,
+        ao5: null,
+        ao12: null,
+        ao100: null,
+      },
+    ]);
+    // Settings survive so the host can change them back in the lobby
+    expect(updateSettings(room.id, FIVE_ROUND_SETTINGS)).toBe(true);
   });
 });
 

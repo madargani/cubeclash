@@ -1,6 +1,6 @@
 import { useLeaderboard, useCurrentRound, useIsHost, useSettings } from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
-import { nextRound } from "@/socket/actions";
+import { backToLobby, nextRound } from "@/socket/actions";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
 import { Button } from "../retroui/Button";
@@ -42,10 +42,15 @@ function Leaderboard() {
             ))}
           </Table.Body>
         </Table>
-        {isHost && currentRound < settings.rounds - 1 && (
-          <Button className="self-end" onClick={nextRound}>
-            {buttonText}
-          </Button>
+        {isHost && (
+          <div className="flex gap-2 self-end">
+            {settings.rounds === "endless" && (
+              <Button onClick={() => backToLobby()}>Back to Lobby</Button>
+            )}
+            {currentRound < settings.rounds - 1 && (
+              <Button onClick={nextRound}>{buttonText}</Button>
+            )}
+          </div>
         )}
       </div>
     </main>

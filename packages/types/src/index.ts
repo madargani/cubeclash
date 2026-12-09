@@ -5,7 +5,9 @@ export type AckErrorCode =
   | "room_not_found"
   | "nickname_taken"
   | "already_in_room"
-  | "timeout";
+  | "timeout"
+  | "not_host"
+  | "wrong_phase";
 
 export type RoomAck =
   | { memberId: string }
@@ -66,6 +68,7 @@ export interface ClientToServerEvents {
   submit_solve: (time: number) => void;
   update_settings: (settings: RoomSettings) => void;
   play_again: () => void;
+  back_to_lobby: (callback: (ack: RoomAck) => void) => void;
   leave_room: () => void;
 }
 
