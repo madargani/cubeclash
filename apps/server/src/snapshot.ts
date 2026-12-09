@@ -66,11 +66,22 @@ export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
       rounds.push(times[i] || null);
     }
 
-    // Calculate average if all rounds done — a fixed-round match only:
-    // an Endless match has no final round to complete (design D2,
-    // Endless exception)
+    // Calculate the all-rounds trimmed average. A fixed-round match
+    // averages once every round is done; an Endless match has no
+    // final round to complete, so the same trimmed mean runs over the
+    // real solves so far, pending until three exist to leave something
+    // after the trim (design D2, Endless exception)
     let average = null;
-    if (!isEndless && times.length == room.settings.rounds) {
+    if (isEndless) {
+      const realSolves = times.filter((x): x is number => x !== null && x > 0);
+      if (realSolves.length >= 3) {
+        // Remove best and worst time
+        const trimmed = [...realSolves].sort((a, b) => a - b);
+        trimmed.pop();
+        trimmed.shift();
+        average = trimmed.reduce((sum, x) => sum + x, 0) / trimmed.length;
+      }
+    } else if (times.length == room.settings.rounds) {
       const validTimes = times.filter((x): x is number => x !== null && x > 0);
       if (validTimes.length >= room.settings.rounds - 1) {
         // Remove best and worst time

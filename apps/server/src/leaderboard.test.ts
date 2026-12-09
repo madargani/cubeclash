@@ -232,3 +232,45 @@ describe("mid-game joiners", () => {
     expect(entry.ao5).toBe(12);
   });
 });
+
+describe("Endless all-rounds average", () => {
+  // The spec retains the trimmed average in both modes; an Endless
+  // match has no final round, so the same trimmed mean runs over the
+  // real solves so far
+  it("trims the best and worst of the solves so far", () => {
+    // [12, 10, 14, 11, 13]: drop 10 and 14 → (11 + 12 + 13) / 3 = 12
+    const entry = hostEntry(soloRoom([12, 10, 14, 11, 13]));
+    expect(entry.average).toBe(12);
+  });
+
+  it("stays pending until three real solves exist", () => {
+    // Fewer than three real solves leave nothing once best and worst
+    // are dropped
+    expect(hostEntry(soloRoom([])).average).toBeNull();
+    expect(hostEntry(soloRoom([12])).average).toBeNull();
+    expect(hostEntry(soloRoom([12, 10])).average).toBeNull();
+  });
+
+  it("averages a minimal three-solve row on its middle solve", () => {
+    // [12, 10, 14]: drop 10 and 14 → 12
+    expect(hostEntry(soloRoom([12, 10, 14])).average).toBe(12);
+  });
+
+  it("excludes DNFs, real (-1) and legacy (0), before trimming", () => {
+    // [12, -1, 10, 14, 11]: real solves [12, 10, 14, 11], drop 10
+    // and 14 → (11 + 12) / 2 = 11.5
+    expect(hostEntry(soloRoom([12, -1, 10, 14, 11])).average).toBe(11.5);
+    expect(hostEntry(soloRoom([12, 0, 10, 14, 11])).average).toBe(11.5);
+  });
+
+  it("counts only real solves toward the three-solve threshold", () => {
+    // One real solve plus two DNFs: not enough to trim
+    expect(hostEntry(soloRoom([12, -1, 0])).average).toBeNull();
+  });
+
+  it("skips a mid-game joiner's pre-fill nulls", () => {
+    // Pre-fills are not solves: the real [12, 10, 14] → 12
+    const entry = hostEntry(soloRoomWithPreFills([null, null, 12, 10, 14]));
+    expect(entry.average).toBe(12);
+  });
+});
