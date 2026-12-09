@@ -4,7 +4,6 @@ export type { RoomSettings };
 export interface Member {
   id: string;
   nickname: string;
-  connected: boolean;
 }
 
 export interface Room {

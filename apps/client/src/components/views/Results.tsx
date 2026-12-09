@@ -5,7 +5,6 @@ import {
   useGameStoreActions,
 } from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
-import { clearRoomSession } from "@/lib/roomSession";
 import { leaveRoom, playAgain } from "@/socket/actions";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
@@ -46,7 +45,6 @@ function Results() {
 
   const handleLeaveRoom = () => {
     leaveRoom();
-    clearRoomSession();
     resetRoom();
     setRoomBound(false);
     navigate("/");

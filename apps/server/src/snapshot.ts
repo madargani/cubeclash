@@ -76,10 +76,9 @@ export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
 export function derivePhase(room: Room): RoomPhase {
   if (room.round < 0) return "lobby";
 
-  // Solving while any connected member's results row is short for the
-  // current round (design D2)
-  const connectedMembers = room.members.filter((member) => member.connected);
-  const allDone = connectedMembers.every((member) => {
+  // Solving while any member's results row is short for the current
+  // round (design D2)
+  const allDone = room.members.every((member) => {
     const times = room.results.get(member.id);
     return times !== undefined && times.length > room.round;
   });
@@ -90,20 +89,15 @@ export function derivePhase(room: Room): RoomPhase {
 }
 
 export function deriveHostMemberId(room: Room): string {
-  // The room's host member when connected, else the first connected
-  // member in join order (design D2)
+  // The room's host member, else the first member in join order (design D2)
   const host = room.members.find((member) => member.id === room.hostMemberId);
-  if (host?.connected) return host.id;
-
-  const firstConnected = room.members.find((member) => member.connected);
-  return firstConnected?.id ?? "";
+  return host?.id ?? room.members[0]?.id ?? "";
 }
 
 export function snapshotOf(room: Room): RoomSnapshot {
   const members: RoomMemberView[] = room.members.map((member) => ({
     id: member.id,
     nickname: member.nickname,
-    connected: member.connected,
   }));
 
   return {

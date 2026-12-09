@@ -21,6 +21,15 @@ interface GameState {
   };
 }
 
+/**
+ * Stable fallback for selectors covering absent-room state. A literal `[]`
+ * in a selector creates a new reference per `getSnapshot` call, which React
+ * treats as an uncached snapshot and loops on ("The result of getSnapshot
+ * should be cached to avoid an infinite loop").
+ */
+const EMPTY: readonly never[] = [];
+const EMPTY_IDS: readonly string[] = [];
+
 export const useGameStore = create<GameState>()((set) => ({
   room: null,
   nickname: "",
@@ -58,11 +67,11 @@ export function useRoomPhase() {
 }
 
 export function useLeaderboard() {
-  return useGameStore((state) => state.room?.leaderboard ?? []);
+  return useGameStore((state) => state.room?.leaderboard ?? EMPTY);
 }
 
 export function useScrambles() {
-  return useGameStore((state) => state.room?.scrambles ?? []);
+  return useGameStore((state) => state.room?.scrambles ?? EMPTY);
 }
 
 export function useSettings() {
@@ -72,11 +81,11 @@ export function useSettings() {
 }
 
 export function useMembers() {
-  return useGameStore((state) => state.room?.members ?? []);
+  return useGameStore((state) => state.room?.members ?? EMPTY);
 }
 
 export function usePlayAgainMemberIds() {
-  return useGameStore((state) => state.room?.playAgainMemberIds ?? []);
+  return useGameStore((state) => state.room?.playAgainMemberIds ?? EMPTY_IDS);
 }
 
 export function useIsHost() {

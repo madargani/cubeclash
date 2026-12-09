@@ -43,7 +43,6 @@ src/
 │       ├── Dialog.tsx
 │       └── ...
 └── lib/
-    ├── roomSession.ts      # Reload-recovery credentials
     └── utils.ts            # Utility functions (cn, etc.)
 ```
 
@@ -72,11 +71,9 @@ The bridge registers every server event once via `useSocketEvent`, which manages
 // Ack-based room requests: every callback receives a RoomAck —
 //   { memberId: string } on success, or
 //   { error: string, code: AckErrorCode } on failure
-// Codes: "room_not_found" | "member_not_found" | "nickname_taken" |
-//        "already_in_room" | "already_connected" | "timeout"
+// Codes: "room_not_found" | "nickname_taken" | "already_in_room" | "timeout"
 createRoom(nickname, (ack) => { ... });        // apps/client/src/socket/actions.ts
 joinRoom(nickname, roomId, (ack) => { ... });  // apps/client/src/socket/actions.ts
-rejoinRoom(roomId, memberId, (ack) => { ... }); // apps/client/src/socket/actions.ts
 
 // Fire-and-forget actions (no ack, no timeout)
 startGame();
@@ -87,9 +84,9 @@ playAgain();
 leaveRoom();
 ```
 
-A successful create/join ack only records identity and room binding; the
-session is persisted and navigation to `/room` happens in
-`socket/useSocketBridge.ts` when the first `room_state` snapshot arrives.
+A successful create/join ack only records identity and room binding;
+navigation to `/room` happens in `socket/useSocketBridge.ts` when the first
+`room_state` snapshot arrives.
 
 ## State Management
 

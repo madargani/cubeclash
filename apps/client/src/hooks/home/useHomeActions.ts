@@ -11,15 +11,10 @@ export function useHomeActions() {
     (ack: { error: string; code: string }) => {
       setHomeError(ack.error);
 
-      if (ack.code === "timeout" || ack.code === "already_connected") {
-        // The request went unacknowledged or another tab owns this member:
-        // keep any stored credentials so a later reload can still rejoin
-        // (design D4/D5).
+      if (ack.code === "timeout") {
+        // The request went unacknowledged; nothing else to do.
         return;
       }
-
-      // Definitive rejection; nothing was persisted, so there is nothing
-      // to preserve.
     },
     [setHomeError],
   );

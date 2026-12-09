@@ -12,7 +12,7 @@ function MemberList() {
       </Text>
       <ul className="flex flex-row md:flex-col gap-4">
         {members.map((member) => (
-          <li key={member.id} className={member.connected ? "" : "opacity-50"}>
+          <li key={member.id}>
             <Card className="p-4 flex flex-col md:flex-row items-center gap-4">
               <div className="size-8 border-3 rounded-lg"></div>
               <Text className="flex-1">{member.nickname}</Text>

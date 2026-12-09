@@ -55,18 +55,6 @@ export function joinRoom(
   );
 }
 
-export function rejoinRoom(
-  roomId: string,
-  memberId: string,
-  callback: (ack: RoomAck) => void,
-) {
-  emitWithAck(
-    (ack) =>
-      socket.timeout(ACK_TIMEOUT).emit("rejoin_room", roomId, memberId, ack),
-    callback,
-  );
-}
-
 export function startGame() {
   socket.emit("start_game");
 }

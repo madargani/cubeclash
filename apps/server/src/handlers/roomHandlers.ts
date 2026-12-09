@@ -7,15 +7,12 @@ import type {
 } from "@cubeclash/types";
 import {
   addMember,
-  addResult,
-  countConnected,
+  countMembers,
   createRoom,
   deleteRoom,
-  getMember,
   getRoom,
   maybeResetToLobby,
   removeMember,
-  setMemberConnected,
   updateSettings,
 } from "../rooms.js";
 import { broadcastRoomState, deriveHostMemberId } from "../snapshot.js";
@@ -64,7 +61,7 @@ export function registerRoomHandlers(
       return;
     }
 
-    // nickname is already used - checked against all members, connected or not
+    // nickname is already used
     if (room.members.some((member) => member.nickname === nickname)) {
       callback({ error: "Username already taken", code: "nickname_taken" });
       return;
@@ -89,34 +86,6 @@ export function registerRoomHandlers(
     broadcastRoomState(io, room);
 
     console.log(`Member ${member.id} joined room ${roomId}`);
-  });
-
-  socket.on("rejoin_room", (roomId, memberId, callback) => {
-    const room = getRoom(roomId);
-    if (!room) {
-      callback({ error: "Room not found", code: "room_not_found" });
-      return;
-    }
-
-    const member = getMember(roomId, memberId);
-    if (!member) {
-      callback({ error: "Member not found", code: "member_not_found" });
-      return;
-    }
-
-    if (member.connected) {
-      callback({ error: "Already connected", code: "already_connected" });
-      return;
-    }
-
-    socket.join(roomId);
-    socket.data = { roomId, memberId };
-    setMemberConnected(roomId, memberId, true);
-    callback({ memberId });
-
-    broadcastRoomState(io, room);
-
-    console.log(`Member ${memberId} rejoined room ${roomId}`);
   });
 
   socket.on("update_settings", (settings) => {
@@ -150,7 +119,7 @@ export function registerRoomHandlers(
     socket.leave(roomId);
     socket.data = {};
 
-    if (countConnected(roomId) === 0) {
+    if (countMembers(roomId) === 0) {
       deleteRoom(roomId);
       console.log(`Room ${roomId} deleted`);
     } else {
@@ -167,11 +136,13 @@ export function registerRoomHandlers(
       const room = getRoom(roomId);
 
       if (room) {
-        // Mark the member disconnected rather than removing them (design D6)
-        addResult(roomId, memberId, -1);
-        setMemberConnected(roomId, memberId, false);
+        // With no rejoin, a disconnect is equivalent to an explicit leave
+        // (design D4): the member is removed entirely — nickname freed,
+        // results dropped from the live board
+        removeMember(roomId, memberId);
+        socket.data = {};
 
-        if (countConnected(roomId) === 0) {
+        if (countMembers(roomId) === 0) {
           deleteRoom(roomId);
           console.log(`Room ${roomId} deleted`);
         } else {

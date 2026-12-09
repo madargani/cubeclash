@@ -1,12 +1,10 @@
 // Uniform ack contract for the ack-based room requests (create_room,
-// join_room, rejoin_room): success carries only memberId, failure carries a
+// join_room): success carries only memberId, failure carries a
 // stable machine-readable code plus a human-readable message.
 export type AckErrorCode =
   | "room_not_found"
-  | "member_not_found"
   | "nickname_taken"
   | "already_in_room"
-  | "already_connected"
   | "timeout";
 
 export type RoomAck =
@@ -28,7 +26,6 @@ export type RoomPhase = "lobby" | "solving" | "round_done" | "game_over";
 export interface RoomMemberView {
   id: string;
   nickname: string;
-  connected: boolean;
 }
 
 export interface RoomSnapshot {
@@ -64,11 +61,6 @@ export interface ClientToServerEvents {
   update_settings: (settings: RoomSettings) => void;
   play_again: () => void;
   leave_room: () => void;
-  rejoin_room: (
-    roomId: string,
-    memberId: string,
-    callback: (ack: RoomAck) => void,
-  ) => void;
 }
 
 export interface InterServerEvents {}

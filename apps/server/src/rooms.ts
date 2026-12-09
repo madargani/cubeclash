@@ -25,7 +25,6 @@ export function createRoom(hostNickname: string): Room {
   const host: Member = {
     id: randomUUID(),
     nickname: hostNickname,
-    connected: true,
   };
 
   const room: Room = {
@@ -67,26 +66,11 @@ export function addMember(
   const member: Member = {
     id: randomUUID(),
     nickname,
-    connected: true,
   };
 
   room.members.push(member);
 
   return member;
-}
-
-export function setMemberConnected(
-  roomId: string,
-  memberId: string,
-  connected: boolean,
-): void {
-  const room = rooms.get(roomId);
-  if (!room) return;
-
-  const member = room.members.find((m) => m.id === memberId);
-  if (!member) return;
-
-  member.connected = connected;
 }
 
 export function getMember(roomId: string, memberId: string): Member | undefined {
@@ -96,11 +80,11 @@ export function getMember(roomId: string, memberId: string): Member | undefined 
   return room.members.find((m) => m.id === memberId);
 }
 
-export function countConnected(roomId: string): number {
+export function countMembers(roomId: string): number {
   const room = rooms.get(roomId);
   if (!room) return 0;
 
-  return room.members.filter((m) => m.connected).length;
+  return room.members.length;
 }
 
 export function startGame(roomId: string): void {
@@ -134,10 +118,8 @@ export function areAllDone(roomId: string): boolean {
   const room = rooms.get(roomId);
   if (!room) return false;
 
-  // Only connected members count toward round completion (design D2)
+  // Every remaining member counts toward round completion (design D2)
   for (const member of room.members) {
-    if (!member.connected) continue;
-
     const memberRecords = room.results.get(member.id);
     if (memberRecords === undefined) return false;
     if (memberRecords.length <= room.round) return false;
@@ -214,13 +196,13 @@ export function resetToLobby(room: Room): void {
 }
 
 export function maybeResetToLobby(room: Room): boolean {
-  // Only a game-over room can reset, and only once every connected member
+  // Only a game-over room can reset, and only once every member
   // has acknowledged Play Again (design D2)
   if (derivePhase(room) !== "game_over") return false;
 
-  const allAcknowledged = room.members
-    .filter((member) => member.connected)
-    .every((member) => room.playAgainMemberIds.has(member.id));
+  const allAcknowledged = room.members.every((member) =>
+    room.playAgainMemberIds.has(member.id),
+  );
 
   if (!allAcknowledged) return false;
 
