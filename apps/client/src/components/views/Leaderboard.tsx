@@ -1,6 +1,7 @@
 import { useLeaderboard, useCurrentRound, useIsHost, useSettings } from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
 import { backToLobby, nextRound } from "@/socket/actions";
+import { formatAo, nextRoundButton, rollingWindowRounds } from "./leaderboardColumns";
 import { Text } from "../retroui/Text";
 import { Table } from "../retroui/Table";
 import { Button } from "../retroui/Button";
@@ -11,8 +12,11 @@ function Leaderboard() {
   const currentRound = useCurrentRound();
   const settings = useSettings();
 
-  const buttonText =
-    currentRound === settings.rounds - 2 ? "Final Round" : "Next Round";
+  // Rolling window of the last five rounds, labelled with actual
+  // round numbers so the table keeps a fixed width whether the match
+  // is on round 1 or round 300
+  const windowRounds = rollingWindowRounds(currentRound);
+  const next = nextRoundButton(settings.rounds, currentRound);
 
   return (
     <main className="h-screen flex items-center justify-center">
@@ -23,11 +27,14 @@ function Leaderboard() {
             <Table.Row>
               <Table.Head>Rank</Table.Head>
               <Table.Head>Name</Table.Head>
-              <Table.Head>R1</Table.Head>
-              <Table.Head>R2</Table.Head>
-              <Table.Head>R3</Table.Head>
-              <Table.Head>R4</Table.Head>
-              <Table.Head>R5</Table.Head>
+              {windowRounds.map((round) => (
+                <Table.Head key={round}>R{round + 1}</Table.Head>
+              ))}
+              <Table.Head>Best</Table.Head>
+              <Table.Head>Average</Table.Head>
+              <Table.Head>ao5</Table.Head>
+              <Table.Head>ao12</Table.Head>
+              <Table.Head>ao100</Table.Head>
             </Table.Row>
           </Table.Header>
           <Table.Body>
@@ -35,9 +42,16 @@ function Leaderboard() {
               <Table.Row key={entry.name}>
                 <Table.Cell>{entry.rank}</Table.Cell>
                 <Table.Cell>{entry.name}</Table.Cell>
-                {entry.rounds.map((time, idx) => (
-                  <Table.Cell key={idx}>{formatTime(time)}</Table.Cell>
+                {windowRounds.map((round) => (
+                  <Table.Cell key={round}>
+                    {formatTime(entry.rounds[round] ?? null)}
+                  </Table.Cell>
                 ))}
+                <Table.Cell>{formatTime(entry.best)}</Table.Cell>
+                <Table.Cell>{formatTime(entry.average)}</Table.Cell>
+                <Table.Cell>{formatAo(entry.ao5)}</Table.Cell>
+                <Table.Cell>{formatAo(entry.ao12)}</Table.Cell>
+                <Table.Cell>{formatAo(entry.ao100)}</Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>
@@ -47,9 +61,7 @@ function Leaderboard() {
             {settings.rounds === "endless" && (
               <Button onClick={() => backToLobby()}>Back to Lobby</Button>
             )}
-            {currentRound < settings.rounds - 1 && (
-              <Button onClick={nextRound}>{buttonText}</Button>
-            )}
+            {next.visible && <Button onClick={nextRound}>{next.label}</Button>}
           </div>
         )}
       </div>

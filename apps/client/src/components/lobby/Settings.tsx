@@ -7,7 +7,8 @@ import { Badge } from "../retroui/Badge";
 import { useRoomId, useSettings, useIsHost, useRoomPhase } from "@/hooks/global/useGameStore";
 import { updateSettings } from "@/socket/actions";
 import { ROOM_EVENT_OPTIONS, ROUND_OPTIONS } from "@cubeclash/types";
-import type { RoomEvent, RoundOption } from "@cubeclash/types";
+import type { RoomEvent } from "@cubeclash/types";
+import { parseRoundOption, roundOptionLabel } from "./settingsOptions";
 
 function Settings() {
   const roomId = useRoomId();
@@ -70,7 +71,7 @@ function Settings() {
               onValueChange={(value) =>
                 updateSettings({
                   ...settings,
-                  rounds: Number(value) as RoundOption,
+                  rounds: parseRoundOption(value),
                 })
               }
               disabled={settingsLocked}
@@ -82,7 +83,7 @@ function Settings() {
                 <Select.Group>
                   {ROUND_OPTIONS.map((round) => (
                     <Select.Item key={round} value={String(round)}>
-                      {round}
+                      {roundOptionLabel(round)}
                     </Select.Item>
                   ))}
                 </Select.Group>
