@@ -39,16 +39,14 @@ export function formatAo(ao: number | null): string {
 // The host's round-advance control on the between-round screen. An
 // Endless match has no final round, so the button never relabels and
 // never disappears; a fixed-round match keeps the classic flow, with
-// the second-to-last round labelled Final Round and no button after
-// the last round.
+// the second-to-last round labelled Final Round. Returns the label
+// to show, or null for no button.
 export function nextRoundButton(
   rounds: RoundOption,
   currentRound: number,
-): { visible: boolean; label: string } {
-  if (rounds === "endless") return { visible: true, label: "Next Round" };
+): string | null {
+  if (rounds === "endless") return "Next Round";
 
-  return {
-    visible: currentRound < rounds - 1,
-    label: currentRound === rounds - 2 ? "Final Round" : "Next Round",
-  };
+  if (currentRound >= rounds - 1) return null;
+  return currentRound === rounds - 2 ? "Final Round" : "Next Round";
 }

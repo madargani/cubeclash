@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Member, Room, RoomSettings } from "./types/index.ts";
-import { DEFAULT_ROOM_SETTINGS, ROUND_OPTIONS } from "@cubeclash/types";
+import {
+  DEFAULT_ROOM_SETTINGS,
+  isEndlessMatch,
+  isFixedRoundMatch,
+  ROUND_OPTIONS,
+} from "@cubeclash/types";
 import { derivePhase } from "./snapshot.js";
 
 const rooms = new Map<string, Room>();
@@ -153,25 +158,26 @@ export function canStartNextRound(roomId: string): boolean {
   const room = rooms.get(roomId);
   if (!room) return false;
 
-  // The round-count gate never applies to an Endless match: there is no
-  // final round to stop at (design D2, Endless exception)
-  if (room.settings.rounds === "endless") return true;
-
-  return room.round < room.settings.rounds - 1;
+  // A fixed-round match stops at its final round; the gate never
+  // applies to an Endless match (design D2, Endless exception)
+  if (isFixedRoundMatch(room.settings)) {
+    return room.round < room.settings.rounds - 1;
+  }
+  return true;
 }
 
 export function incrementRound(roomId: string): boolean {
   const room = rooms.get(roomId);
   if (!room) return false;
 
-  // Rounds advance without limit in an Endless match (design D2,
-  // Endless exception)
-  if (room.settings.rounds === "endless") {
+  if (isFixedRoundMatch(room.settings)) {
+    if (room.round >= room.settings.rounds - 1) return false;
     room.round += 1;
     return true;
   }
 
-  if (room.round >= room.settings.rounds - 1) return false;
+  // Rounds advance without limit in an Endless match (design D2,
+  // Endless exception)
   room.round += 1;
   return true;
 }
@@ -227,7 +233,7 @@ export function backToLobby(room: Room): boolean {
   // A host-initiated soft reset of an Endless match, valid only in the
   // between-round phase — never mid-solve, never in a fixed-round match
   // (design D2, Endless exception)
-  if (room.settings.rounds !== "endless") return false;
+  if (!isEndlessMatch(room.settings)) return false;
   if (derivePhase(room) !== "round_done") return false;
 
   resetToLobby(room);

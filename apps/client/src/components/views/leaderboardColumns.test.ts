@@ -59,42 +59,21 @@ describe("rollingWindowValues", () => {
 
 describe("nextRoundButton", () => {
   it("always offers Next Round in an Endless match — there is no final round", () => {
-    expect(nextRoundButton("endless", 0)).toEqual({
-      visible: true,
-      label: "Next Round",
-    });
-    expect(nextRoundButton("endless", 4)).toEqual({
-      visible: true,
-      label: "Next Round",
-    });
-    expect(nextRoundButton("endless", 299)).toEqual({
-      visible: true,
-      label: "Next Round",
-    });
+    expect(nextRoundButton("endless", 0)).toBe("Next Round");
+    expect(nextRoundButton("endless", 4)).toBe("Next Round");
+    expect(nextRoundButton("endless", 299)).toBe("Next Round");
   });
 
   it("keeps the fixed-round flow: Next Round until the second-to-last round, then Final Round", () => {
-    expect(nextRoundButton(5, 0)).toEqual({
-      visible: true,
-      label: "Next Round",
-    });
-    expect(nextRoundButton(5, 2)).toEqual({
-      visible: true,
-      label: "Next Round",
-    });
-    expect(nextRoundButton(5, 3)).toEqual({
-      visible: true,
-      label: "Final Round",
-    });
+    expect(nextRoundButton(5, 0)).toBe("Next Round");
+    expect(nextRoundButton(5, 2)).toBe("Next Round");
+    expect(nextRoundButton(5, 3)).toBe("Final Round");
   });
 
-  it("hides the button once the fixed match's last round is reached", () => {
+  it("offers no button once the fixed match's last round is reached", () => {
     // Unreachable in round_done (the room moves to game_over), but the
-    // helper stays consistent with the pre-Endless label formula.
-    expect(nextRoundButton(5, 4)).toEqual({
-      visible: false,
-      label: "Next Round",
-    });
+    // helper stays consistent with the pre-Endless flow.
+    expect(nextRoundButton(5, 4)).toBeNull();
   });
 });
 

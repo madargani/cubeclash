@@ -10,6 +10,7 @@ import type {
   SocketData,
 } from "@cubeclash/types";
 import {
+  isEndlessMatch,
   isFixedRoundMatch,
   ROLLING_WINDOW_SIZE,
 } from "@cubeclash/types";
@@ -22,6 +23,20 @@ type CubeClashServer = Server<
   SocketData
 >;
 
+// The leaderboard's rolling-average columns (spec #2), per standard
+// speedcubing ao definitions: the window of recent solves each
+// averages over, and how many best/worst solves the trim drops.
+const AO_SPECS = {
+  ao5: { windowSize: 5, trimCount: 1 },
+  ao12: { windowSize: 12, trimCount: 1 },
+  ao100: { windowSize: 100, trimCount: 5 },
+} as const;
+
+interface AoSpec {
+  windowSize: number;
+  trimCount: number;
+}
+
 // Standard speedcubing rolling average: the player's `windowSize`
 // most recent solves, dropping the `trimCount` best and worst. Any
 // non-positive time is a DNF (existing convention): 0 from the
@@ -31,15 +46,11 @@ type CubeClashServer = Server<
 // the average itself a DNF, represented as 0. Fewer than `windowSize`
 // solves leaves the average pending (null). Mid-game joiners'
 // pre-filled null rounds are not solves and never enter the window.
-function calculateAo(
-  times: (number | null)[],
-  windowSize: number,
-  trimCount: number,
-): number | null {
+function calculateAo(times: (number | null)[], spec: AoSpec): number | null {
   const solves = times.filter((time): time is number => time !== null);
-  if (solves.length < windowSize) return null;
+  if (solves.length < spec.windowSize) return null;
 
-  const window = solves.slice(-windowSize);
+  const window = solves.slice(-spec.windowSize);
   const isDnf = (time: number): boolean => time <= 0;
   if (window.filter(isDnf).length >= 2) return 0;
 
@@ -47,14 +58,17 @@ function calculateAo(
   const ranked = window
     .map((time) => (isDnf(time) ? Number.POSITIVE_INFINITY : time))
     .sort((a, b) => a - b);
-  const trimmed = ranked.slice(trimCount, ranked.length - trimCount);
+  const trimmed = ranked.slice(
+    spec.trimCount,
+    ranked.length - spec.trimCount,
+  );
 
   return trimmed.reduce((sum, time) => sum + time, 0) / trimmed.length;
 }
 
 export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
   const entries: LeaderboardEntry[] = [];
-  const isEndless = room.settings.rounds === "endless";
+  const isEndless = isEndlessMatch(room.settings);
 
   for (const member of room.members) {
     const times = room.results.get(member.id) || [];
@@ -113,9 +127,9 @@ export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
       rounds,
       average,
       best,
-      ao5: calculateAo(times, 5, 1),
-      ao12: calculateAo(times, 12, 1),
-      ao100: calculateAo(times, 100, 5),
+      ao5: calculateAo(times, AO_SPECS.ao5),
+      ao12: calculateAo(times, AO_SPECS.ao12),
+      ao100: calculateAo(times, AO_SPECS.ao100),
     });
   }
 
@@ -150,10 +164,12 @@ export function derivePhase(room: Room): RoomPhase {
   // A fixed-round match ends on its final round; an Endless match has
   // no final round, so the between-round phase repeats forever
   // (design D2, Endless exception)
-  const isFinalRound =
-    room.settings.rounds !== "endless" &&
-    room.round === room.settings.rounds - 1;
-  return isFinalRound ? "game_over" : "round_done";
+  if (isFixedRoundMatch(room.settings)) {
+    return room.round === room.settings.rounds - 1
+      ? "game_over"
+      : "round_done";
+  }
+  return "round_done";
 }
 
 export function deriveHostMemberId(room: Room): string {

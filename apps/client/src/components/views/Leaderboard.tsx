@@ -1,6 +1,7 @@
 import { useLeaderboard, useCurrentRound, useIsHost, useSettings } from "@/hooks/global/useGameStore";
 import { formatTime } from "@/lib/utils";
 import { backToLobby, nextRound } from "@/socket/actions";
+import { isEndlessMatch } from "@cubeclash/types";
 import {
   formatAo,
   nextRoundButton,
@@ -21,7 +22,7 @@ function Leaderboard() {
   // round numbers so the table keeps a fixed width whether the match
   // is on round 1 or round 300
   const windowRounds = rollingWindowRounds(currentRound);
-  const next = nextRoundButton(settings.rounds, currentRound);
+  const nextRoundLabel = nextRoundButton(settings.rounds, currentRound);
 
   return (
     <main className="h-screen flex items-center justify-center">
@@ -72,10 +73,12 @@ function Leaderboard() {
         </Table>
         {isHost && (
           <div className="flex gap-2 self-end">
-            {settings.rounds === "endless" && (
+            {isEndlessMatch(settings) && (
               <Button onClick={() => backToLobby()}>Back to Lobby</Button>
             )}
-            {next.visible && <Button onClick={nextRound}>{next.label}</Button>}
+            {nextRoundLabel && (
+              <Button onClick={nextRound}>{nextRoundLabel}</Button>
+            )}
           </div>
         )}
       </div>
