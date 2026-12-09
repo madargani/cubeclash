@@ -147,6 +147,42 @@ describe("DNF propagation", () => {
   });
 });
 
+describe("DNF as -1 (the client's inspection-timeout wire value)", () => {
+  // useStackmat never sets a time when inspection runs out: the client
+  // submits its untouched finalTime of -1, so real DNFs arrive as -1,
+  // not 0. Any non-positive time is a DNF.
+  it("ranks a -1 DNF behind every real solve, not ahead as the best", () => {
+    // [5, -1, 9, 11, 13]: the -1 is a DNF, ranked behind every real
+    // time; drop it and the best 5 → (9 + 11 + 13) / 3 = 11
+    const entry = hostEntry(soloRoom([5, -1, 9, 11, 13]));
+    expect(entry.ao5).toBe(11);
+  });
+
+  it("marks the ao as a DNF on two -1 DNFs in the window", () => {
+    // Two DNFs → the ao itself is a DNF, represented as 0 on the wire
+    const entry = hostEntry(soloRoom([20, -1, 24, -1, 23]));
+    expect(entry.ao5).toBe(0);
+  });
+
+  it("mixes 0 and -1 DNFs under one non-positive convention", () => {
+    const entry = hostEntry(soloRoom([20, 0, 24, -1, 23]));
+    expect(entry.ao5).toBe(0);
+  });
+
+  it("trims a -1 DNF out of a rolling window as it slides", () => {
+    // Window is [1, 1, 1, 50, -1]: the DNF ranks worst, so the trim
+    // drops it and the best 1 → (1 + 1 + 50) / 3
+    const entry = hostEntry(soloRoom([100, 1, 1, 1, 1, 50, -1]));
+    expect(entry.ao5).toBeCloseTo(52 / 3, 10);
+  });
+
+  it("marks an ao12 as a DNF when -1s age into the window", () => {
+    // The two -1s enter the twelve-solve window late
+    const solves = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, -1, -1];
+    expect(hostEntry(soloRoom(solves)).ao12).toBe(0);
+  });
+});
+
 describe("rolling windows", () => {
   it("advance the ao5 as each new solve arrives", () => {
     const room = createRoom("Solo");

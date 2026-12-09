@@ -19,12 +19,14 @@ type CubeClashServer = Server<
 >;
 
 // Standard speedcubing rolling average: the player's `windowSize`
-// most recent solves, dropping the `trimCount` best and worst. A time
-// of 0 is a DNF (existing convention): it ranks as the worst solve in
-// the window, and two or more DNFs make the average itself a DNF,
-// represented as 0. Fewer than `windowSize` solves leaves the average
-// pending (null). Mid-game joiners' pre-filled null rounds are not
-// solves and never enter the window.
+// most recent solves, dropping the `trimCount` best and worst. Any
+// non-positive time is a DNF (existing convention): 0 from the
+// legacy convention, and -1 — the value useStackmat submits when
+// inspection runs out, since it never sets a time on a timeout. A DNF
+// ranks as the worst solve in the window, and two or more DNFs make
+// the average itself a DNF, represented as 0. Fewer than `windowSize`
+// solves leaves the average pending (null). Mid-game joiners'
+// pre-filled null rounds are not solves and never enter the window.
 function calculateAo(
   times: (number | null)[],
   windowSize: number,
@@ -34,11 +36,12 @@ function calculateAo(
   if (solves.length < windowSize) return null;
 
   const window = solves.slice(-windowSize);
-  if (window.filter((time) => time === 0).length >= 2) return 0;
+  const isDnf = (time: number): boolean => time <= 0;
+  if (window.filter(isDnf).length >= 2) return 0;
 
   // Rank DNFs behind every real time so trims drop them first
   const ranked = window
-    .map((time) => (time === 0 ? Number.POSITIVE_INFINITY : time))
+    .map((time) => (isDnf(time) ? Number.POSITIVE_INFINITY : time))
     .sort((a, b) => a - b);
   const trimmed = ranked.slice(trimCount, ranked.length - trimCount);
 
