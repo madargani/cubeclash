@@ -4,6 +4,7 @@ import {
   acknowledgePlayAgain,
   addMember,
   addResult,
+  addScramble,
   backToLobby,
   canStartNextRound,
   createRoom,
@@ -219,6 +220,44 @@ describe("back to lobby (Endless host reset)", () => {
     ]);
     // Settings survive so the host can change them back in the lobby
     expect(updateSettings(room.id, FIVE_ROUND_SETTINGS)).toBe(true);
+  });
+});
+
+describe("scramble history cap", () => {
+  it("keeps at most the 20 newest scrambles over a long Endless match", () => {
+    const room = createEndlessRoom();
+
+    // 30 scrambles: well past the cap, as an hours-long session would be
+    for (let round = 0; round < 30; round++) {
+      addScramble(room.id, `scramble-${round}`);
+
+      const scrambles = getRoom(room.id)!.scrambles;
+      expect(scrambles.length).toBeLessThanOrEqual(20);
+    }
+
+    // The window slid: the ten oldest dropped, the newest kept in order,
+    // and the broadcast snapshot stays that fixed size
+    const snapshot = snapshotOf(room);
+    expect(snapshot.scrambles).toHaveLength(20);
+    expect(snapshot.scrambles[0]).toBe("scramble-10");
+    expect(snapshot.scrambles.at(-1)).toBe("scramble-29");
+  });
+
+  it("keeps the full 5-round scramble history intact", () => {
+    const room = createRoom("Host");
+    startGame(room.id);
+
+    for (let round = 0; round < 5; round++)
+      addScramble(room.id, `scramble-${round}`);
+
+    // The results screen shows every round's scramble, so all 5 must stay
+    expect(snapshotOf(room).scrambles).toEqual([
+      "scramble-0",
+      "scramble-1",
+      "scramble-2",
+      "scramble-3",
+      "scramble-4",
+    ]);
   });
 });
 

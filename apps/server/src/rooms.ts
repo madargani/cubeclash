@@ -97,6 +97,21 @@ export function startGame(roomId: string): void {
   room.playAgainMemberIds.clear();
 }
 
+// The full history ships in every broadcast snapshot, so it is capped to
+// the newest few: the 5-round results screen needs at most 5, the rolling
+// times window reads results, and an Endless match otherwise grows the
+// payload on every solve forever
+const SCRAMBLE_HISTORY_CAP = 20;
+
+export function addScramble(roomId: string, scramble: string): void {
+  const room = rooms.get(roomId);
+  if (!room) return;
+
+  room.scrambles.push(scramble);
+  if (room.scrambles.length > SCRAMBLE_HISTORY_CAP)
+    room.scrambles.splice(0, room.scrambles.length - SCRAMBLE_HISTORY_CAP);
+}
+
 export function addResult(
   roomId: string,
   memberId: string,
