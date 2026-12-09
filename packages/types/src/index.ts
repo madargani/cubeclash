@@ -74,7 +74,7 @@ export interface SocketData {
 
 // Runtime constants - use these in UI to render options
 export const ROOM_EVENT_OPTIONS = ["3x3", "4x4"] as const;
-export const ROUND_OPTIONS = [5] as const;
+export const ROUND_OPTIONS = [5, "endless"] as const;
 export const DEFAULT_INSPECTION_TIME = 60;
 
 // Types derived from constants - these update automatically when you add options

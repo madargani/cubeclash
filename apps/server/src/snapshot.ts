@@ -20,19 +20,27 @@ type CubeClashServer = Server<
 
 export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
   const entries: LeaderboardEntry[] = [];
+  const isEndless = room.settings.rounds === "endless";
 
   for (const member of room.members) {
     const times = room.results.get(member.id) || [];
     const rounds: (number | null)[] = [];
 
-    // Fill rounds with times or null
-    for (let i = 0; i < room.settings.rounds; i++) {
+    // Fill rounds with times or null; an Endless match has no fixed
+    // round count, so the board covers the rounds played so far
+    const roundsShown =
+      room.settings.rounds === "endless"
+        ? room.round + 1
+        : room.settings.rounds;
+    for (let i = 0; i < roundsShown; i++) {
       rounds.push(times[i] || null);
     }
 
-    // Calculate average if all rounds done
+    // Calculate average if all rounds done — a fixed-round match only:
+    // an Endless match has no final round to complete (design D2,
+    // Endless exception)
     let average = null;
-    if (times.length == room.settings.rounds) {
+    if (!isEndless && times.length == room.settings.rounds) {
       const validTimes = times.filter((x) => x > 0);
       if (validTimes.length >= room.settings.rounds - 1) {
         // Remove best and worst time
@@ -85,7 +93,13 @@ export function derivePhase(room: Room): RoomPhase {
 
   if (!allDone) return "solving";
 
-  return room.round === room.settings.rounds - 1 ? "game_over" : "round_done";
+  // A fixed-round match ends on its final round; an Endless match has
+  // no final round, so the between-round phase repeats forever
+  // (design D2, Endless exception)
+  const isFinalRound =
+    room.settings.rounds !== "endless" &&
+    room.round === room.settings.rounds - 1;
+  return isFinalRound ? "game_over" : "round_done";
 }
 
 export function deriveHostMemberId(room: Room): string {

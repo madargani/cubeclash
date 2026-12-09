@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Member, Room, RoomSettings } from "./types/index.ts";
-import { DEFAULT_ROOM_SETTINGS } from "@cubeclash/types";
+import { DEFAULT_ROOM_SETTINGS, ROUND_OPTIONS } from "@cubeclash/types";
 import { derivePhase } from "./snapshot.js";
 
 const rooms = new Map<string, Room>();
@@ -137,12 +137,25 @@ export function getCurrentRound(roomId: string): number {
 export function canStartNextRound(roomId: string): boolean {
   const room = rooms.get(roomId);
   if (!room) return false;
+
+  // The round-count gate never applies to an Endless match: there is no
+  // final round to stop at (design D2, Endless exception)
+  if (room.settings.rounds === "endless") return true;
+
   return room.round < room.settings.rounds - 1;
 }
 
 export function incrementRound(roomId: string): boolean {
   const room = rooms.get(roomId);
   if (!room) return false;
+
+  // Rounds advance without limit in an Endless match (design D2,
+  // Endless exception)
+  if (room.settings.rounds === "endless") {
+    room.round += 1;
+    return true;
+  }
+
   if (room.round >= room.settings.rounds - 1) return false;
   room.round += 1;
   return true;
@@ -155,8 +168,8 @@ export function updateSettings(roomId: string, settings: RoomSettings): boolean 
   // Don't allow settings changes when game is in progress
   if (room.round >= 0) return false;
 
-  // Validate settings values
-  if (settings.rounds < 1) return false;
+  // Validate settings values: the round count must be a listed option
+  if (!ROUND_OPTIONS.includes(settings.rounds)) return false;
   if (settings.inspectionTime < 0) return false;
 
   room.settings = settings;
