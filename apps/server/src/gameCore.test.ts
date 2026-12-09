@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { RoomSettings } from "./types/index.ts";
 import {
   acknowledgePlayAgain,
   addMember,
@@ -15,19 +14,7 @@ import {
   updateSettings,
 } from "./rooms.js";
 import { derivePhase, snapshotOf } from "./snapshot.js";
-
-// Plain fixtures: every option the shared settings type allows
-const FIVE_ROUND_SETTINGS: RoomSettings = {
-  event: "3x3",
-  rounds: 5,
-  inspectionTime: 60,
-};
-
-const ENDLESS_SETTINGS: RoomSettings = {
-  event: "3x3",
-  rounds: "endless",
-  inspectionTime: 60,
-};
+import { ENDLESS_SETTINGS, FIVE_ROUND_SETTINGS } from "./fixtures.js";
 
 function createEndlessRoom() {
   const room = createRoom("Host");
@@ -119,7 +106,8 @@ describe("back to lobby (Endless host reset)", () => {
     incrementRound(room.id);
     addResult(room.id, room.hostMemberId, 10);
     addResult(room.id, player.id, 20);
-    room.scrambles = ["s1", "s2"];
+    addScramble(room.id, "s1");
+    addScramble(room.id, "s2");
     expect(acknowledgePlayAgain(room.id, room.hostMemberId)).toBe(true);
 
     return { room, player };
@@ -128,7 +116,7 @@ describe("back to lobby (Endless host reset)", () => {
   it("refuses mid-solve and leaves the room untouched", () => {
     const room = createEndlessRoom();
     expect(derivePhase(room)).toBe("solving");
-    room.scrambles = ["s1"];
+    addScramble(room.id, "s1");
 
     expect(backToLobby(room)).toBe(false);
 

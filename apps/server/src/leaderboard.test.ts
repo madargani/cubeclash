@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Room, RoomSettings } from "./types/index.ts";
+import type { Room } from "./types/index.ts";
 import {
   addResult,
   createRoom,
@@ -8,16 +8,26 @@ import {
   updateSettings,
 } from "./rooms.js";
 import { snapshotOf } from "./snapshot.js";
+import { ENDLESS_SETTINGS } from "./fixtures.js";
 
-const ENDLESS_SETTINGS: RoomSettings = {
-  event: "3x3",
-  rounds: "endless",
-  inspectionTime: 60,
-};
+// A solo Endless room whose host has recorded `solves` through the
+// store: one result per round, the round counter advancing with each.
+function soloRoom(solves: number[]): Room {
+  const room = createRoom("Solo");
+  expect(updateSettings(room.id, ENDLESS_SETTINGS)).toBe(true);
+  startGame(room.id);
+  for (const solve of solves) {
+    addResult(room.id, room.hostMemberId, solve);
+    incrementRound(room.id);
+  }
+  return room;
+}
 
-// A solo Endless room whose host has recorded `solves`. A null entry is
-// a mid-game-join pre-fill (design D5), not a solve.
-function soloRoom(solves: (number | null)[]): Room {
+// The same room, but with mid-game-join pre-fill nulls in the row
+// (design D5). Pre-fills exist in real rooms only through join_room's
+// raw row initialization — the store's addResult records real solves —
+// so this fixture builds the row directly.
+function soloRoomWithPreFills(solves: (number | null)[]): Room {
   const room = createRoom("Solo");
   expect(updateSettings(room.id, ENDLESS_SETTINGS)).toBe(true);
   startGame(room.id);
@@ -173,14 +183,16 @@ describe("mid-game joiners", () => {
   it("does not count pre-filled null rounds as solves", () => {
     // Joined during round 2: two null pre-fills, then four real solves
     // — four solves leave the ao5 pending
-    const entry = hostEntry(soloRoom([null, null, 12, 13, 9, 14]));
+    const entry = hostEntry(soloRoomWithPreFills([null, null, 12, 13, 9, 14]));
     expect(entry.ao5).toBeNull();
   });
 
   it("fills the window from real solves only once enough exist", () => {
     // The five real solves [12, 13, 9, 14, 11] form the window, not
     // the pre-fills; drop 9 and 14 → (11 + 12 + 13) / 3 = 12
-    const entry = hostEntry(soloRoom([null, null, 12, 13, 9, 14, 11]));
+    const entry = hostEntry(
+      soloRoomWithPreFills([null, null, 12, 13, 9, 14, 11]),
+    );
     expect(entry.ao5).toBe(12);
   });
 });
