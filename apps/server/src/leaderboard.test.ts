@@ -274,3 +274,63 @@ describe("Endless all-rounds average", () => {
     expect(entry.average).toBe(12);
   });
 });
+
+describe("Endless rounds window in the snapshot", () => {
+  // A solo Endless room at the between-round phase after `solves`:
+  // the last round is complete but not yet advanced.
+  function endlessRoomBetweenRounds(solves: number[]): Room {
+    const room = createRoom("Solo");
+    expect(updateSettings(room.id, ENDLESS_SETTINGS)).toBe(true);
+    startGame(room.id);
+    for (const [index, solve] of solves.entries()) {
+      addResult(room.id, room.hostMemberId, solve);
+      if (index < solves.length - 1) incrementRound(room.id);
+    }
+    return room;
+  }
+
+  it("ships only the last five solves after 30 Endless rounds", () => {
+    // The between-round table's window is exactly five rounds, so the
+    // broadcast snapshot stays a fixed size no matter how long the
+    // match runs; the server keeps full results in memory (the ao100
+    // needs 100 solves)
+    const room = endlessRoomBetweenRounds(
+      Array.from({ length: 30 }, (_, index) => 10 + index),
+    );
+
+    const snapshot = snapshotOf(room);
+    expect(snapshot.round).toBe(29);
+    expect(snapshot.phase).toBe("round_done");
+
+    const entry = hostEntry(room);
+    expect(entry.rounds).toHaveLength(5);
+    // Rounds 25–29 (0-based) — the times recorded for them
+    expect(entry.rounds).toEqual([35, 36, 37, 38, 39]);
+  });
+
+  it("grows the window one round at a time before round five", () => {
+    // Three solves: the row covers rounds 0–2; later slots render empty
+    const entry = hostEntry(endlessRoomBetweenRounds([10, 11, 12]));
+    expect(entry.rounds).toEqual([10, 11, 12]);
+  });
+
+  it("keeps a mid-game joiner's pre-fill nulls inside the window", () => {
+    // Joined during round 26: rounds 0–26 are pre-fill nulls, then
+    // three real solves — the window shows the nulls then the solves
+    const row = [...Array.from({ length: 27 }, () => null), 30, 31, 32];
+    const entry = hostEntry(soloRoomWithPreFills(row));
+    expect(entry.rounds).toEqual([null, null, 30, 31, 32]);
+  });
+
+  it("keeps shipping the full row in a 5-round match", () => {
+    const room = createRoom("Solo");
+    startGame(room.id);
+    for (let round = 0; round < 5; round++) {
+      addResult(room.id, room.hostMemberId, 10 + round);
+      if (round < 4) incrementRound(room.id);
+    }
+
+    const entry = hostEntry(room);
+    expect(entry.rounds).toEqual([10, 11, 12, 13, 14]);
+  });
+});

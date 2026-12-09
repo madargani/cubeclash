@@ -9,6 +9,10 @@ import type {
   ServerToClientEvents,
   SocketData,
 } from "@cubeclash/types";
+import {
+  isFixedRoundMatch,
+  ROLLING_WINDOW_SIZE,
+} from "@cubeclash/types";
 import type { Room } from "./types/index.ts";
 
 type CubeClashServer = Server<
@@ -56,14 +60,20 @@ export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
     const times = room.results.get(member.id) || [];
     const rounds: (number | null)[] = [];
 
-    // Fill rounds with times or null; an Endless match has no fixed
-    // round count, so the board covers the rounds played so far
-    const roundsShown =
-      room.settings.rounds === "endless"
-        ? room.round + 1
-        : room.settings.rounds;
-    for (let i = 0; i < roundsShown; i++) {
-      rounds.push(times[i] || null);
+    // Fill rounds with times or null. A fixed-round match ships the
+    // full row; an Endless match ships only the rolling window the
+    // between-round table shows, anchored at the round just completed,
+    // so the broadcast stays a fixed size — the in-memory results stay
+    // complete (the ao100 needs 100 solves).
+    if (isFixedRoundMatch(room.settings)) {
+      for (let i = 0; i < room.settings.rounds; i++) {
+        rounds.push(times[i] || null);
+      }
+    } else {
+      const windowStart = Math.max(0, room.round - (ROLLING_WINDOW_SIZE - 1));
+      for (let i = windowStart; i <= room.round; i++) {
+        rounds.push(times[i] || null);
+      }
     }
 
     // Calculate the all-rounds trimmed average. A fixed-round match

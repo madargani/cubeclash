@@ -1,22 +1,30 @@
 import type { RoundOption } from "@cubeclash/types";
+import { ROLLING_WINDOW_SIZE } from "@cubeclash/types";
 import { formatTime } from "../../lib/utils";
-
-// Number of per-round time columns in the between-round table. Fixed so
-// the table keeps the same width whether the match is on round 1 or
-// round 300.
-export const ROLLING_WINDOW_SIZE = 5;
 
 // The rounds (0-based indices into a leaderboard entry's `rounds` row)
 // shown in the rolling times window, anchored at the round just
-// completed. Before round `windowSize` the window starts at round 0 and
-// the not-yet-played slots render empty, matching the fixed-round
-// layout; afterwards it rolls with the last five completed rounds.
-export function rollingWindowRounds(
+// completed. Before the match reaches its fifth round the window
+// starts at round 0 and the not-yet-played slots render empty,
+// matching the fixed-round layout; afterwards it rolls with the last
+// five completed rounds.
+export function rollingWindowRounds(currentRound: number): number[] {
+  const start = Math.max(0, currentRound - (ROLLING_WINDOW_SIZE - 1));
+  return Array.from({ length: ROLLING_WINDOW_SIZE }, (_, i) => start + i);
+}
+
+// The times a leaderboard entry shows in the rolling window. An
+// Endless snapshot ships a truncated `rounds` row covering exactly
+// the window, so values are read relative to the window's first
+// round; a fixed-round row is indexed by round number, which is the
+// same thing since its window always starts at round 0.
+export function rollingWindowValues(
+  rounds: (number | null)[],
   currentRound: number,
-  windowSize: number = ROLLING_WINDOW_SIZE,
-): number[] {
-  const start = Math.max(0, currentRound - (windowSize - 1));
-  return Array.from({ length: windowSize }, (_, i) => start + i);
+): (number | null)[] {
+  const windowRounds = rollingWindowRounds(currentRound);
+  const firstRound = windowRounds[0];
+  return windowRounds.map((round) => rounds[round - firstRound] ?? null);
 }
 
 // A leaderboard ao column value: null means the player does not have

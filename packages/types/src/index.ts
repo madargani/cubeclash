@@ -86,6 +86,12 @@ export const ROOM_EVENT_OPTIONS = ["3x3", "4x4"] as const;
 export const ROUND_OPTIONS = [5, "endless"] as const;
 export const DEFAULT_INSPECTION_TIME = 60;
 
+// The between-round times table shows a rolling window of this many
+// recent rounds in both modes; an Endless snapshot ships exactly this
+// many rounds per player, so broadcasts stay a fixed size over an
+// unbounded match.
+export const ROLLING_WINDOW_SIZE = 5;
+
 // Types derived from constants - these update automatically when you add options
 export type RoomEvent = (typeof ROOM_EVENT_OPTIONS)[number];
 export type RoundOption = (typeof ROUND_OPTIONS)[number];
@@ -103,4 +109,20 @@ export interface RoomSettings {
   event: RoomEvent;
   rounds: RoundOption;
   inspectionTime: InspectionTime;
+}
+
+// An Endless match has no fixed round count: rounds advance until the
+// players leave (spec #2). The single source of truth for the mode —
+// server and client branch on this, never on the raw option string.
+export function isEndlessMatch(settings: RoomSettings): boolean {
+  return settings.rounds === "endless";
+}
+
+// The complement, typed as a predicate: narrowing to a fixed-round
+// match also pins `rounds` to its numeric option, so round-count
+// gates can read the count without re-testing the mode.
+export function isFixedRoundMatch(
+  settings: RoomSettings,
+): settings is RoomSettings & { rounds: Exclude<RoundOption, "endless"> } {
+  return settings.rounds !== "endless";
 }
