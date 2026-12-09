@@ -18,6 +18,12 @@ export interface LeaderboardEntry {
   rounds: (number | null)[];
   average: number | null;
   best: number | null;
+  // Latest rolling averages over the player's most recent solves.
+  // null = not enough solves yet; 0 = DNF (two or more DNF solves in
+  // the window), matching the time-0-is-DNF convention.
+  ao5: number | null;
+  ao12: number | null;
+  ao100: number | null;
 }
 
 // Room Snapshot Types

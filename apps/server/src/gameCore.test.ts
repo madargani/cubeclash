@@ -141,7 +141,9 @@ describe("5-round mode (regression)", () => {
     }
 
     // Hand-computed: Alice's trimmed average drops her best 10 and
-    // worst 14; Bob's DNF shows as null and his average drops 16 and 22
+    // worst 14; Bob's DNF shows as null and his average drops 16 and 22.
+    // The ao5 windows: Alice's [12, 10, 14, 11, 13] drops 10 and 14;
+    // Bob's [0, 20, 18, 22, 16] drops the DNF and his best 16
     const snapshot = snapshotOf(room);
     expect(snapshot.phase).toBe("game_over");
     expect(snapshot.leaderboard).toEqual([
@@ -151,6 +153,9 @@ describe("5-round mode (regression)", () => {
         rounds: [12, 10, 14, 11, 13],
         average: 12,
         best: 10,
+        ao5: 12,
+        ao12: null,
+        ao100: null,
       },
       {
         rank: 2,
@@ -158,6 +163,9 @@ describe("5-round mode (regression)", () => {
         rounds: [null, 20, 18, 22, 16],
         average: 20,
         best: 16,
+        ao5: 20,
+        ao12: null,
+        ao100: null,
       },
     ]);
   });

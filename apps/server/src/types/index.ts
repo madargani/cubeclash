@@ -11,7 +11,8 @@ export interface Room {
   hostMemberId: string;
   members: Member[];
   round: number;
-  results: Map<string, number[]>;
+  // Null entries are mid-game-join pre-fill rounds, not solves (design D5)
+  results: Map<string, (number | null)[]>;
   scrambles: string[];
   settings: RoomSettings;
   playAgainMemberIds: Set<string>;

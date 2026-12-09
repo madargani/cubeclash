@@ -18,6 +18,33 @@ type CubeClashServer = Server<
   SocketData
 >;
 
+// Standard speedcubing rolling average: the player's `windowSize`
+// most recent solves, dropping the `trimCount` best and worst. A time
+// of 0 is a DNF (existing convention): it ranks as the worst solve in
+// the window, and two or more DNFs make the average itself a DNF,
+// represented as 0. Fewer than `windowSize` solves leaves the average
+// pending (null). Mid-game joiners' pre-filled null rounds are not
+// solves and never enter the window.
+function calculateAo(
+  times: (number | null)[],
+  windowSize: number,
+  trimCount: number,
+): number | null {
+  const solves = times.filter((time): time is number => time !== null);
+  if (solves.length < windowSize) return null;
+
+  const window = solves.slice(-windowSize);
+  if (window.filter((time) => time === 0).length >= 2) return 0;
+
+  // Rank DNFs behind every real time so trims drop them first
+  const ranked = window
+    .map((time) => (time === 0 ? Number.POSITIVE_INFINITY : time))
+    .sort((a, b) => a - b);
+  const trimmed = ranked.slice(trimCount, ranked.length - trimCount);
+
+  return trimmed.reduce((sum, time) => sum + time, 0) / trimmed.length;
+}
+
 export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
   const entries: LeaderboardEntry[] = [];
   const isEndless = room.settings.rounds === "endless";
@@ -41,7 +68,7 @@ export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
     // Endless exception)
     let average = null;
     if (!isEndless && times.length == room.settings.rounds) {
-      const validTimes = times.filter((x) => x > 0);
+      const validTimes = times.filter((x): x is number => x !== null && x > 0);
       if (validTimes.length >= room.settings.rounds - 1) {
         // Remove best and worst time
         validTimes.sort();
@@ -53,7 +80,7 @@ export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
     }
 
     // Calculate best time
-    const validTimes = times.filter((x) => x > 0);
+    const validTimes = times.filter((x): x is number => x !== null && x > 0);
     const best = validTimes.length > 0 ? Math.min(...validTimes) : null;
 
     entries.push({
@@ -62,6 +89,9 @@ export function calculateLeaderboard(room: Room): LeaderboardEntry[] {
       rounds,
       average,
       best,
+      ao5: calculateAo(times, 5, 1),
+      ao12: calculateAo(times, 12, 1),
+      ao100: calculateAo(times, 100, 5),
     });
   }
 
