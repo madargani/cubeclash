@@ -45,5 +45,6 @@
     "paths": {
       "@cubeclash/types": ["../../packages/types/src/index.ts"]
     }
-  }
+  },
+  "exclude": ["**/*.test.ts", "dist"]
 }
